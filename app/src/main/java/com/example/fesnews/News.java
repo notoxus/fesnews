@@ -1,0 +1,13 @@
+package com.example.fesnews;
+
+public class News {
+    private String id;
+    private String fesId;
+    private String title;
+    private String summary;
+    private String articleUrl;
+    private String imageUrl;
+    private String sourceName;
+    private Long publishedAt;
+    private String status;
+}
