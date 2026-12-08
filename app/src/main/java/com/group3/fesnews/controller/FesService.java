@@ -1,6 +1,13 @@
-package com.example.fesnews;
+package com.group3.fesnews.controller;
 
 import android.content.Context;
+import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.db.FestivalRepository;
+import com.group3.fesnews.model.Festival;
+import com.group3.fesnews.model.FilterCriteria;
+import com.group3.fesnews.model.Invitation;
+import com.group3.fesnews.model.News;
+
 import java.util.List;
 
 public class FesService {

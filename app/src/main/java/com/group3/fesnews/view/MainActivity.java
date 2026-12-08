@@ -1,4 +1,4 @@
-package com.example.fesnews;
+package com.group3.fesnews.view;
 
 import android.os.Bundle;
 
@@ -7,6 +7,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.group3.fesnews.R;
 
 public class MainActivity extends AppCompatActivity {
 

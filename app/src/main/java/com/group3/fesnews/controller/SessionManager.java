@@ -1,4 +1,6 @@
-package com.example.fesnews;
+package com.group3.fesnews.controller;
+
+import com.group3.fesnews.model.Account;
 
 public class SessionManager {
     private static SessionManager instance;

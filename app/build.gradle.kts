@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.fesnews"
+    namespace = "com.group3.fesnews"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.fesnews"
+        applicationId = "com.group3.fesnews"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

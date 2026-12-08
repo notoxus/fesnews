@@ -1,4 +1,4 @@
-package com.example.fesnews;
+package com.group3.fesnews.model;
 
 public class News {
     private String id;

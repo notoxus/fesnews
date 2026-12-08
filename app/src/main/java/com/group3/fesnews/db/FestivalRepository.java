@@ -1,4 +1,7 @@
-package com.example.fesnews;
+package com.group3.fesnews.db;
+
+import com.group3.fesnews.model.Festival;
+import com.group3.fesnews.model.FilterCriteria;
 
 import java.util.List;
 
