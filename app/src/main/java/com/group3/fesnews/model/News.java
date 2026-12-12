@@ -8,6 +8,6 @@ public class News {
     private String articleUrl;
     private String imageUrl;
     private String sourceName;
-    private Long publishedAt;
+    private long publishedAt;
     private String status;
 }
