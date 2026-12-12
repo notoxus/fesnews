@@ -21,8 +21,13 @@
 -	Quản lý dữ liệu lễ hội: Cho phép tài khoản Admin thêm/sửa/xóa lễ hội trực tiếp trên app (dùng Firebase), thay vì phải nhập dữ liệu cứng (hardcode)
 -	Kiểm duyệt tin tức tự động (RSS News Moderation): Thu thập bài viết từ các nguồn cấp dữ liệu báo chí (RSS), cho phép Admin lọc, gắn thẻ lễ hội liên quan và phê duyệt nội dung trước khi hiển thị cho người dùng
 
+``Sơ đồ kiến trúc tổng thể``
 ![Sơ đồ kiến trúc tổng thể](diagram.png)
 
-[UML](https://drive.google.com/file/d/1abwnPaGSwPkdkO8OQir66kyoRaDkjx5M/view?usp=drive_link)
+``UML - Use Case Diagram``
+![UML - Use Case Diagram](usecase.webp)
+
+``UML - Class Diagram``
+![UML - Class Diagram](fesnews.webp)
 
 
