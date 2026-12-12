@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.AccountService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.CategoryEnum;
@@ -17,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SelectTopicActivity extends AppCompatActivity {
+    private final AccountService accountService = new AccountService();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -60,7 +63,7 @@ public class SelectTopicActivity extends AppCompatActivity {
             }
 
             if (currentUser != null) {
-                currentUser.setInterestedCat(selectedCategories);
+                accountService.updateInterestedCategories(currentUser, selectedCategories, null);
             }
 
             Toast.makeText(this, "Đã lưu " + selectedCategories.size() + " chủ đề yêu thích!", Toast.LENGTH_SHORT).show();

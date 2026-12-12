@@ -8,11 +8,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.textfield.TextInputEditText;
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.SessionManager;
+import com.group3.fesnews.controller.AccountService;
+import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
+import com.group3.fesnews.model.Role;
 import java.util.ArrayList;
 
 public class RegisterActivity extends AppCompatActivity {
+    private final AccountService accountService = new AccountService();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -45,14 +49,25 @@ public class RegisterActivity extends AppCompatActivity {
                     "user_" + System.currentTimeMillis(),
                     username,
                     fullName,
-                    "USER",
-                    new ArrayList<>(),
-                    ""
+                    Role.USER,
+                    username + "@fesnews.vn",
+                    "",
+                    new ArrayList<>()
             );
-            SessionManager.getInstance().login(newAccount);
 
-            startActivity(new Intent(this, SelectTopicActivity.class));
-            finish();
+            accountService.register(newAccount, pass, new Callback<Account>() {
+                @Override
+                public void onSuccess(Account result) {
+                    Toast.makeText(RegisterActivity.this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
+                    startActivity(new Intent(RegisterActivity.this, SelectTopicActivity.class));
+                    finish();
+                }
+
+                @Override
+                public void onError(Exception e) {
+                    Toast.makeText(RegisterActivity.this, "Lỗi đăng ký: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            });
         });
 
         tvBackToLogin.setOnClickListener(v -> finish());

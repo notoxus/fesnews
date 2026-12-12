@@ -16,15 +16,18 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.FesService;
+import com.group3.fesnews.controller.BookmarkService;
+import com.group3.fesnews.controller.InvitationService;
+import com.group3.fesnews.controller.NotificationService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.Invitation;
-import com.group3.fesnews.model.Reminder;
+import com.group3.fesnews.model.Status;
 
 public class HomeFragment extends Fragment {
-    private final FesService fesService = new FesService();
-    private Reminder currentReminder;
+    private final BookmarkService bookmarkService = new BookmarkService();
+    private final NotificationService notificationService = new NotificationService();
+    private final InvitationService invitationService = new InvitationService();
 
     @Nullable
     @Override
@@ -32,6 +35,10 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         Account currentUser = SessionManager.getInstance().getCurrentUser();
+        String userId = currentUser != null ? currentUser.getUid() : "guest";
+        String fesId = "fes_kate_01";
+        String fesName = "Lễ hội Katê Ninh Thuận";
+
         TextView tvWelcomeUser = view.findViewById(R.id.tvWelcomeUser);
         ImageButton btnFavorite = view.findViewById(R.id.btnFavorite);
         Button btnJoinEvent = view.findViewById(R.id.btnJoinEvent);
@@ -39,44 +46,32 @@ public class HomeFragment extends Fragment {
 
         tvWelcomeUser.setText("Xin chào, " + (currentUser != null ? currentUser.getName() : "Bạn") + "!");
 
-        currentReminder = new Reminder(
-                "fes_kate_01",
-                "Lễ hội Katê Ninh Thuận",
-                "Khánh Hòa",
-                System.currentTimeMillis() + 86400000L * 7,
-                currentUser != null ? currentUser.getUid() : "guest"
-        );
-
         int purpleColor = ContextCompat.getColor(requireContext(), R.color.purple_primary);
         int lightPurple = ContextCompat.getColor(requireContext(), R.color.purple_light_bg);
         int whiteColor = ContextCompat.getColor(requireContext(), R.color.white);
 
         btnFavorite.setOnClickListener(v -> {
-            currentReminder.setFavorite(!currentReminder.isFavorite());
-            if (currentReminder.isFavorite()) {
+            boolean isFav = bookmarkService.toggleBookmark(userId, fesId);
+            if (isFav) {
                 btnFavorite.setImageResource(android.R.drawable.btn_star_big_on);
                 Toast.makeText(requireContext(), "Đã thêm vào danh sách yêu thích", Toast.LENGTH_SHORT).show();
             } else {
                 btnFavorite.setImageResource(android.R.drawable.btn_star_big_off);
                 Toast.makeText(requireContext(), "Đã bỏ khỏi danh sách yêu thích", Toast.LENGTH_SHORT).show();
             }
-            fesService.saveOrUpdateReminder(currentReminder);
         });
 
         btnJoinEvent.setOnClickListener(v -> {
-            currentReminder.setJoined(!currentReminder.isJoined());
-            if (currentReminder.isJoined()) {
+            boolean isJoined = notificationService.toggleEventReminder(requireContext(), userId, fesId, fesName);
+            if (isJoined) {
                 btnJoinEvent.setText("Đã tham gia ✓");
                 btnJoinEvent.setBackgroundTintList(ColorStateList.valueOf(lightPurple));
                 btnJoinEvent.setTextColor(purpleColor);
-                currentReminder.scheduleNotification(requireContext());
             } else {
                 btnJoinEvent.setText("Tham gia");
                 btnJoinEvent.setBackgroundTintList(ColorStateList.valueOf(purpleColor));
                 btnJoinEvent.setTextColor(whiteColor);
-                currentReminder.cancelNotification(requireContext());
             }
-            fesService.saveOrUpdateReminder(currentReminder);
         });
 
         btnInviteFriend.setOnClickListener(v -> {
@@ -87,7 +82,7 @@ public class HomeFragment extends Fragment {
 
             new AlertDialog.Builder(requireContext())
                     .setTitle("Mời bạn bè tham gia lễ hội")
-                    .setMessage("Gửi lời mời tham gia Lễ hội Katê Ninh Thuận qua email:")
+                    .setMessage("Gửi lời mời tham gia " + fesName + " qua email:")
                     .setView(inputEmail)
                     .setPositiveButton("Gửi lời mời", (dialog, which) -> {
                         String friendEmail = inputEmail.getText().toString().trim();
@@ -96,15 +91,15 @@ public class HomeFragment extends Fragment {
                         } else {
                             Invitation invitation = new Invitation(
                                     "inv_" + System.currentTimeMillis(),
-                                    "fes_kate_01",
-                                    "Lễ hội Katê Ninh Thuận",
+                                    fesId,
+                                    fesName,
                                     System.currentTimeMillis() + 86400000L * 7,
-                                    currentUser != null ? currentUser.getUid() : "",
-                                    currentUser != null ? currentUser.getName() : "",
+                                    userId,
+                                    currentUser != null ? currentUser.getName() : "Người dùng",
                                     friendEmail,
-                                    "PENDING"
+                                    Status.PENDING.name()
                             );
-                            fesService.sendInvitation(invitation, null);
+                            invitationService.sendInvitation(invitation, null);
                             Toast.makeText(requireContext(), "Đã gửi lời mời tới " + friendEmail, Toast.LENGTH_SHORT).show();
                         }
                     })
