@@ -4,8 +4,8 @@ public class FilterCriteria {
     private final String keyword;
     private final CategoryEnum category;
     private final String province;
-    private final Long startDate;
-    private final Long endDate;
+    private final long startDate;
+    private final long endDate;
 
     public String getKeyword() {
         return keyword;
@@ -19,11 +19,11 @@ public class FilterCriteria {
         return province;
     }
 
-    public Long getStartDate() {
+    public long getStartDate() {
         return startDate;
     }
 
-    public Long getEndDate() {
+    public long getEndDate() {
         return endDate;
     }
 
@@ -39,8 +39,8 @@ public class FilterCriteria {
         private String keyword;
         private CategoryEnum category;
         private String province;
-        private Long startDate;
-        private Long endDate;
+        private long startDate = 0;
+        private long endDate = Long.MAX_VALUE;
         public Builder setKeyword(String keyword) {
             this.keyword = keyword;
             return this;
@@ -53,11 +53,11 @@ public class FilterCriteria {
             this.province = province;
             return this;
         }
-        public Builder setStartDate(Long startDate) {
+        public Builder setStartDate(long startDate) {
             this.startDate = startDate;
             return this;
         }
-        public Builder setEndDate(Long endDate) {
+        public Builder setEndDate(long endDate) {
             this.endDate = endDate;
             return this;
         }

@@ -42,28 +42,7 @@ public class FesService {
         fesRepo.deleteFestival(id, callback);
     }
 
-    // News
-    public void syncRssNews(Callback<List<News>> callback) {
-        // TODO
-    }
-
-    public void getPendingNews(Callback<List<News>> callback) {
-        // TODO
-    }
-
-    public void approveNews(String newsId, Callback<Void> callback) {
-        // TODO
-    }
-
     public void shareFestival(Context context, Festival festival) {
-        // TODO
-    }
-
-    public void sendInvitation(Invitation invitation, Callback<Void> callback) {
-        // TODO
-    }
-
-    public void getInvitations(String receiverEmail, Callback<List<Invitation>> callback) {
         // TODO
     }
 }
