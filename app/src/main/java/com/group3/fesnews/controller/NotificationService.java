@@ -1,133 +1,67 @@
+package com.group3.fesnews.controller;
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.os.Build;
+import android.widget.Toast;
+import androidx.core.app.NotificationCompat;
+import com.group3.fesnews.db.NotificationDao;
+import com.group3.fesnews.model.Notification;
+import java.util.HashSet;
+import java.util.Set;
+
 public class NotificationService {
-    private final NotificationDao notificationDao;
+    NotificationDao notificationDao;
+    private static final Set<String> joinedFesIds = new HashSet<>();
 
-    private final ExecutorService executor =
-            Executors.newSingleThreadExecutor();
-
-    private final Handler mainHandler =
-            new Handler(Looper.getMainLooper());
-
-    public NotificationService(NotificationDao notificationDao) {
-        this.notificationDao = notificationDao;
+    public boolean toggleEventReminder(Context context, String accountId, String fesId, String fesName) {
+        String key = accountId + "_" + fesId;
+        if (joinedFesIds.contains(key)) {
+            joinedFesIds.remove(key);
+            cancelNotification(context, fesId);
+            return false;
+        } else {
+            joinedFesIds.add(key);
+            scheduleNotification(context, fesId, fesName);
+            return true;
+        }
     }
 
-    public void createNotification(
-            String accountId,
-            String fesId,
-            String title,
-            String message,
-            long scheduledAt,
-            Callback<Boolean> callback
-    ) {
-        executor.execute(() -> {
-            try {
-                Notification notification = new Notification(
-                        UUID.randomUUID().toString(),
-                        accountId,
-                        fesId,
-                        title,
-                        message,
-                        scheduledAt,
-                        false,
-                        false
-                );
-
-                notificationDao.insert(notification);
-
-                mainHandler.post(() ->
-                        callback.onSuccess(true)
-                );
-
-            } catch (Exception e) {
-                mainHandler.post(() ->
-                        callback.onError(e)
-                );
-            }
-        });
+    public boolean isJoined(String accountId, String fesId) {
+        return joinedFesIds.contains(accountId + "_" + fesId);
     }
 
-    public void getNotifications(
-            String accountId,
-            Callback<List<Notification>> callback
-    ) {
-        executor.execute(() -> {
-            try {
-                List<Notification> result =
-                        notificationDao.getByAccount(accountId);
+    public void scheduleNotification(Context context, String fesId, String fesName) {
+        String channelId = "fes_reminder_channel";
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
-                mainHandler.post(() ->
-                        callback.onSuccess(result)
-                );
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null) {
+            NotificationChannel channel = new NotificationChannel(
+                    channelId,
+                    "Nhắc lịch Lễ hội",
+                    NotificationManager.IMPORTANCE_DEFAULT
+            );
+            manager.createNotificationChannel(channel);
+        }
 
-            } catch (Exception e) {
-                mainHandler.post(() ->
-                        callback.onError(e)
-                );
-            }
-        });
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Đã đăng ký tham gia lễ hội")
+                .setContentText("Hệ thống sẽ nhắc bạn trước khi " + fesName + " diễn ra!")
+                .setAutoCancel(true);
+
+        if (manager != null) {
+            manager.notify(fesId.hashCode(), builder.build());
+        }
+        Toast.makeText(context, "Đã bật nhắc lịch cho " + fesName, Toast.LENGTH_SHORT).show();
     }
 
-    public void markAsRead(
-            String notificationId,
-            Callback<Boolean> callback
-    ) {
-        executor.execute(() -> {
-            try {
-                notificationDao.updateStatus(notificationId);
-
-                mainHandler.post(() ->
-                        callback.onSuccess(true)
-                );
-
-            } catch (Exception e) {
-                mainHandler.post(() ->
-                        callback.onError(e)
-                );
-            }
-        });
-    }
-
-    public void deleteNotification(
-            String notificationId,
-            Callback<Boolean> callback
-    ) {
-        executor.execute(() -> {
-            try {
-                notificationDao.delete(notificationId);
-
-                mainHandler.post(() ->
-                        callback.onSuccess(true)
-                );
-
-            } catch (Exception e) {
-                mainHandler.post(() ->
-                        callback.onError(e)
-                );
-            }
-        });
-    }
-
-    public void markAsSent(
-            String notificationId,
-            Callback<Boolean> callback
-    ) {
-        executor.execute(() -> {
-            try {
-                notificationDao.markAsSent(notificationId);
-
-                mainHandler.post(() ->
-                        callback.onSuccess(true)
-                );
-
-            } catch (Exception e) {
-                mainHandler.post(() ->
-                        callback.onError(e)
-                );
-            }
-        });
-    }
-
-    public void shutdown() {
-        executor.shutdown();
+    public void cancelNotification(Context context, String fesId) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.cancel(fesId.hashCode());
+        }
+        Toast.makeText(context, "Đã hủy nhắc lịch lễ hội", Toast.LENGTH_SHORT).show();
     }
 }

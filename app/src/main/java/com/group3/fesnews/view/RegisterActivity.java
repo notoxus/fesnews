@@ -23,6 +23,8 @@ public class RegisterActivity extends AppCompatActivity {
         binding.btnRegister.setOnClickListener(v -> {
             String fullName = binding.edtFullName.getText() != null
                     ? binding.edtFullName.getText().toString().trim() : "";
+            String username = binding.edtUsername.getText() != null
+                    ? binding.edtUsername.getText().toString().trim() : "";
             String email = binding.edtRegEmail.getText() != null
                     ? binding.edtRegEmail.getText().toString().trim() : "";
             String password = binding.edtRegPassword.getText() != null
@@ -30,7 +32,7 @@ public class RegisterActivity extends AppCompatActivity {
             String confirm = binding.edtConfirmPassword.getText() != null
                     ? binding.edtConfirmPassword.getText().toString().trim() : "";
 
-            if (fullName.isEmpty() || email.isEmpty() || password.isEmpty()) {
+            if (fullName.isEmpty() || username.isEmpty() || email.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, "Vui lòng điền đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -42,8 +44,6 @@ public class RegisterActivity extends AppCompatActivity {
                 Toast.makeText(this, "Mật khẩu nhập lại không khớp!", Toast.LENGTH_SHORT).show();
                 return;
             }
-
-            String username = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
 
             binding.btnRegister.setEnabled(false);
             accountService.register(fullName, username, email, password, new Callback<Account>() {

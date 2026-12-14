@@ -50,18 +50,18 @@ public class LoginActivity extends AppCompatActivity {
         binding.tabRegister.setOnClickListener(v -> showRegisterForm());
 
         binding.btnLogin.setOnClickListener(v -> {
-            String email = binding.edtEmail.getText() != null
+            String emailOrUsername = binding.edtEmail.getText() != null
                     ? binding.edtEmail.getText().toString().trim() : "";
             String password = binding.edtPassword.getText() != null
                     ? binding.edtPassword.getText().toString().trim() : "";
 
-            if (email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Vui lòng nhập đầy đủ email và mật khẩu!", Toast.LENGTH_SHORT).show();
+            if (emailOrUsername.isEmpty() || password.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập email/tên đăng nhập và mật khẩu!", Toast.LENGTH_SHORT).show();
                 return;
             }
 
             binding.btnLogin.setEnabled(false);
-            accountService.login(email, password, new Callback<Account>() {
+            accountService.login(emailOrUsername, password, new Callback<Account>() {
                 @Override
                 public void onSuccess(Account result) {
                     binding.btnLogin.setEnabled(true);
@@ -116,6 +116,8 @@ public class LoginActivity extends AppCompatActivity {
         binding.btnRegister.setOnClickListener(v -> {
             String fullName = binding.edtRegName.getText() != null
                     ? binding.edtRegName.getText().toString().trim() : "";
+            String username = binding.edtRegUsername.getText() != null
+                    ? binding.edtRegUsername.getText().toString().trim() : "";
             String email = binding.edtRegEmail.getText() != null
                     ? binding.edtRegEmail.getText().toString().trim() : "";
             String password = binding.edtRegPassword.getText() != null
@@ -123,7 +125,8 @@ public class LoginActivity extends AppCompatActivity {
             String confirmPassword = binding.edtRegConfirmPassword.getText() != null
                     ? binding.edtRegConfirmPassword.getText().toString().trim() : "";
 
-            if (fullName.isEmpty() || email.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
+            if (fullName.isEmpty() || username.isEmpty() || email.isEmpty()
+                    || password.isEmpty() || confirmPassword.isEmpty()) {
                 Toast.makeText(this, "Vui lòng điền đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -136,7 +139,6 @@ public class LoginActivity extends AppCompatActivity {
                 return;
             }
 
-            String username = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
             binding.btnRegister.setEnabled(false);
             accountService.register(fullName, username, email, password, new Callback<Account>() {
                 @Override

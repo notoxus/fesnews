@@ -198,7 +198,10 @@ public class FestivalDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (currentFestival != null) refreshActionButtons();
+        if (currentFestival != null) {
+            refreshActionButtons();
+            loadRelatedNews(currentFestival);
+        }
     }
 
     private String currentUid() {

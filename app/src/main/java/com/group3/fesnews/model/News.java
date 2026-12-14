@@ -10,6 +10,7 @@ public class News {
     private String sourceName;
     private long publishedAt;
     private String status;
+    private String suggestedCategory;
 
     public News() {}
 
@@ -53,4 +54,12 @@ public class News {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getSuggestedCategory() {
+        return suggestedCategory;
+    }
+
+    public void setSuggestedCategory(String suggestedCategory) {
+        this.suggestedCategory = suggestedCategory;
+    }
 }

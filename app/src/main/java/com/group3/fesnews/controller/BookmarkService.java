@@ -2,7 +2,9 @@ package com.group3.fesnews.controller;
 
 import android.content.Context;
 import com.group3.fesnews.db.BookmarkDao;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class BookmarkService {
@@ -123,5 +125,18 @@ public class BookmarkService {
 
     public void shutdown() {
         executor.shutdown();
+    }
+
+    public List<String> getBookmarkedFesIds(String accountId) {
+        List<String> ids = new ArrayList<>();
+        String prefix = accountId + "_";
+        for (String key : bookmarkedFesIds) {
+            if (key.startsWith(prefix)) ids.add(key.substring(prefix.length()));
+        }
+        return ids;
+    }
+
+    public int getTotalBookmarks() {
+        return bookmarkedFesIds.size();
     }
 }

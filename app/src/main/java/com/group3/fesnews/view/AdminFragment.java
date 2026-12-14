@@ -150,7 +150,7 @@ public class AdminFragment extends Fragment {
                 rvPending.setAdapter(new AdminNewsAdapter(list, new AdminNewsAdapter.Listener() {
                     @Override
                     public void onApprove(News news) {
-                        chooseFestivalTagAndApprove(news);
+                        approveNewsAutomatically(news);
                     }
 
                     @Override
@@ -176,27 +176,38 @@ public class AdminFragment extends Fragment {
         });
     }
 
-    // Still add tag but it's in UI :V
-    private void chooseFestivalTagAndApprove(News news) {
-        if (festivals.isEmpty()) {
-            newsService.approveNews(news.getId(), news.getFesId(), simpleResult("Đã phê duyệt tin"));
+    private void approveNewsAutomatically(News news) {
+        if (!festivals.isEmpty()) {
+            approveNewsWithFestivalMatch(news);
             return;
         }
-        String[] names = new String[festivals.size() + 1];
-        names[0] = "(Chưa gắn thẻ)";
-        for (int i = 0; i < festivals.size(); i++) names[i + 1] = festivals.get(i).getName();
 
-        int checked = suggestFestival(news);
-        final int[] selected = {checked + 1};
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Gắn thẻ lễ hội liên quan")
-                .setSingleChoiceItems(names, selected[0], (d, which) -> selected[0] = which)
-                .setPositiveButton("Phê duyệt", (d, w) -> {
-                    String fesId = selected[0] == 0 ? null : festivals.get(selected[0] - 1).getId();
-                    newsService.approveNews(news.getId(), fesId, simpleResult("Đã phê duyệt tin"));
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+        // The RSS and festival requests can finish in either order. Load festivals here
+        // if an admin approves an article before the initial festival request completes.
+        fesService.getFestivals(new FilterCriteria.Builder().build(), new Callback<List<Festival>>() {
+            @Override
+            public void onSuccess(List<Festival> result) {
+                if (!isAdded()) return;
+                festivals.clear();
+                festivals.addAll(result);
+                approveNewsWithFestivalMatch(news);
+            }
+
+            @Override
+            public void onError(Exception e) {
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), "Không tải được lễ hội để gắn tin: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void approveNewsWithFestivalMatch(News news) {
+        int festivalIndex = suggestFestival(news);
+        String fesId = festivalIndex >= 0 ? festivals.get(festivalIndex).getId() : null;
+        String message = festivalIndex >= 0
+                ? "Đã duyệt và gắn tin với " + festivals.get(festivalIndex).getName()
+                : "Đã duyệt tin; chưa tìm thấy lễ hội phù hợp để gắn";
+        newsService.approveNews(news.getId(), fesId, simpleResult(message));
     }
 
     // Depend on keywords
@@ -206,20 +217,37 @@ public class AdminFragment extends Fragment {
                 if (festivals.get(i).getId().equals(news.getFesId())) return i;
             }
         }
-        String title = (news.getTitle() != null ? news.getTitle() : "").toLowerCase(Locale.ROOT);
-        int best = getBest(title);
-        return best;
-    }
+        String content = ((news.getTitle() != null ? news.getTitle() : "") + " "
+                + (news.getSummary() != null ? news.getSummary() : "")).toLowerCase(Locale.ROOT);
 
-    private int getBest(String title) {
         int best = -1, bestScore = 1;
+        List<String> genericTokens = java.util.Arrays.asList(
+                "festival", "lễ", "hội", "hoa", "quốc", "tế", "năm", "lần", "thứ"
+        );
         for (int i = 0; i < festivals.size(); i++) {
-            String name = festivals.get(i).getName();
-            if (name == null) continue;
+            Festival f = festivals.get(i);
             int score = 0;
-            for (String token : name.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
-                if (token.length() >= 3 && title.contains(token)) score++;
+
+            // 1. Khớp từ khóa trong tên lễ hội
+            if (f.getName() != null) {
+                for (String token : f.getName().toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
+                    if (token.length() >= 3 && !genericTokens.contains(token) && content.contains(token)) score += 2;
+                }
             }
+
+            // 2. Khớp địa phương (Tỉnh/Thành phố)
+            if (f.getLocation() != null && f.getLocation().getAddress() != null) {
+                String prov = f.getLocation().getAddress().getProvince();
+                if (prov != null && !prov.isEmpty() && content.contains(prov.toLowerCase(Locale.ROOT))) {
+                    score += 2;
+                }
+            }
+
+            // 3. Khớp thể loại (CategoryEnum)
+            if (f.getCat() != null && f.getCat().name().equals(news.getSuggestedCategory())) {
+                score += 1;
+            }
+
             if (score > bestScore) {
                 bestScore = score;
                 best = i;
@@ -246,7 +274,6 @@ public class AdminFragment extends Fragment {
     }
 
     // Festival CRUD
-
     private void loadFestivals() {
         fesService.getFestivals(new FilterCriteria.Builder().build(), new Callback<List<Festival>>() {
             @Override

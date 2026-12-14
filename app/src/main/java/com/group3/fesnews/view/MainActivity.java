@@ -13,6 +13,8 @@ import com.group3.fesnews.R;
 import com.group3.fesnews.controller.AccountService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.databinding.ActivityMainBinding;
+import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.model.Account;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
@@ -21,7 +23,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        new AccountService(this).restoreSession();
         WindowCompat.enableEdgeToEdge(getWindow());
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -62,11 +63,27 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+
+        new AccountService(this).restoreSession(new Callback<Account>() {
+            @Override
+            public void onSuccess(Account account) {
+                updateAdminVisibility();
+            }
+
+            @Override
+            public void onError(Exception e) {
+                updateAdminVisibility();
+            }
+        });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        updateAdminVisibility();
+    }
+
+    private void updateAdminVisibility() {
         boolean isAdmin = SessionManager.getInstance().isAdmin();
         binding.bottomNavigationView.getMenu().findItem(R.id.admin).setVisible(isAdmin);
     }

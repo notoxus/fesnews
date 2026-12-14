@@ -43,7 +43,14 @@ public class AdminNewsAdapter extends RecyclerView.Adapter<AdminNewsAdapter.View
     public void onBindViewHolder(@NonNull ViewHolder h, int position) {
         News n = items.get(position);
         h.tvTitle.setText(n.getTitle());
-        h.tvMeta.setText("Nguồn: " + n.getSourceName() + " · " + sdf.format(new Date(n.getPublishedAt())));
+        String catLabel = "";
+        if (n.getSuggestedCategory() != null && !n.getSuggestedCategory().isEmpty()) {
+            try {
+                catLabel = " · [" + com.group3.fesnews.model.CategoryEnum
+                        .valueOf(n.getSuggestedCategory()).getDisplayName() + "]";
+            } catch (Exception ignored) {}
+        }
+        h.tvMeta.setText("Nguồn: " + n.getSourceName() + catLabel + " · " + sdf.format(new Date(n.getPublishedAt())));
         h.tvTitle.setOnClickListener(v -> listener.onOpen(n));
         h.btnApprove.setOnClickListener(v -> listener.onApprove(n));
         h.btnReject.setOnClickListener(v -> listener.onReject(n));

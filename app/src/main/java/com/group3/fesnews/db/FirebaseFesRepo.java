@@ -2,12 +2,9 @@ package com.group3.fesnews.db;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.group3.fesnews.model.Address;
 import com.group3.fesnews.model.CategoryEnum;
-import com.group3.fesnews.model.FesActivity;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
-import com.group3.fesnews.model.Location;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,15 +32,6 @@ public class FirebaseFesRepo implements FestivalRepository {
                                 results.add(fes);
                             }
                         }
-                    }
-                    // Seed default Vietnamese festivals if Firestore collection is empty
-                    if (results.isEmpty() && isDefaultFilter(crit) && querySnapshot.isEmpty()) {
-                        List<Festival> seeds = createSeedFestivals();
-                        for (Festival seed : seeds) {
-                            db.collection(COLLECTION_FESTIVALS).document(seed.getId()).set(seed);
-                        }
-                        callback.onSuccess(seeds);
-                        return;
                     }
                     callback.onSuccess(results);
                 })
@@ -148,13 +136,6 @@ public class FirebaseFesRepo implements FestivalRepository {
                 });
     }
 
-    private boolean isDefaultFilter(FilterCriteria crit) {
-        if (crit == null) return true;
-        return (crit.getKeyword() == null || crit.getKeyword().isEmpty())
-                && crit.getCategory() == null
-                && (crit.getProvince() == null || crit.getProvince().isEmpty());
-    }
-
     private boolean matchesCriteria(Festival fes, FilterCriteria crit) {
         if (crit == null) return true;
         if (crit.getCategory() != null && fes.getCat() != crit.getCategory()) {
@@ -180,55 +161,4 @@ public class FirebaseFesRepo implements FestivalRepository {
         return true;
     }
 
-    private List<FesActivity> seedActivities(long start, String... names) {
-        List<FesActivity> list = new ArrayList<>();
-        long hour = 3600000L;
-        for (int i = 0; i < names.length; i++) {
-            long t = start + i * 86400000L;
-            list.add(new FesActivity("act_" + i + "_" + start, names[i], "", t, t + 3 * hour));
-        }
-        return list;
-    }
-
-    private List<Festival> createSeedFestivals() {
-        List<Festival> list = new ArrayList<>();
-        long now = System.currentTimeMillis();
-        list.add(new Festival(
-                "fes_den_hung_2026",
-                "Lễ hội Đền Hùng - Giỗ Tổ Hùng Vương",
-                CategoryEnum.TRADITIONAL,
-                now + 86400000L * 5,
-                now + 86400000L * 10,
-                "Lễ hội truyền thống cấp quốc gia tưởng nhớ công lao dựng nước của các Vua Hùng tại Khu di tích lịch sử Đền Hùng, Phú Thọ.",
-                "https://images.unsplash.com/photo-1528127269322-539801943592?w=800",
-                seedActivities(now + 86400000L * 5, "Lễ dâng hương", "Lễ rước kiệu", "Hội thi hát Xoan"),
-                now,
-                new Location(21.3665, 105.3235, "Đền Hùng, Phú Thọ", new Address("", "", "Hy Cương", "Việt Trì", "Phú Thọ"))
-        ));
-        list.add(new Festival(
-                "fes_hoa_dalat_2026",
-                "Festival Hoa Đà Lạt Lần thứ XI",
-                CategoryEnum.TOURISM,
-                now + 86400000L * 2,
-                now + 86400000L * 9,
-                "Sự kiện văn hóa du lịch đặc sắc tôn vinh nghề trồng hoa Đà Lạt với không gian hoa quanh hồ Xuân Hương và diễu hành nghệ thuật.",
-                "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800",
-                seedActivities(now + 86400000L * 2, "Lễ khai mạc", "Triển lãm hoa", "Diễu hành xe hoa"),
-                now,
-                new Location(11.9404, 108.4583, "Quảng trường Lâm Viên", new Address("", "", "Phường 10", "Đà Lạt", "Lâm Đồng"))
-        ));
-        list.add(new Festival(
-                "fes_phao_hoa_danang_2026",
-                "Lễ hội Pháo hoa Quốc tế Đà Nẵng (DIFF)",
-                CategoryEnum.MUSIC,
-                now + 86400000L * 15,
-                now + 86400000L * 30,
-                "Những màn trình diễn pháo hoa nghệ thuật kết hợp âm nhạc đỉnh cao bên bờ sông Hàn thơ mộng.",
-                "https://images.unsplash.com/photo-1498931299472-f7a63a5a1cfa?w=800",
-                seedActivities(now + 86400000L * 15, "Lễ khai mạc", "Đêm pháo hoa", "Lễ bế mạc"),
-                now,
-                new Location(16.0718, 108.2240, "Sông Hàn, Đà Nẵng", new Address("", "", "Hải Châu", "Hải Châu", "Đà Nẵng"))
-        ));
-        return list;
-    }
 }
