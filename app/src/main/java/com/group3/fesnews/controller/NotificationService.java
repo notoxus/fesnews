@@ -130,6 +130,7 @@ public class NotificationService {
         }
 
         preferences.edit().putBoolean(key, true).apply();
+        scheduler.schedulePeriodicUpdateCheck(accountId);
         Toast.makeText(context, "Đã bật nhắc lịch cho " + festivalName, Toast.LENGTH_SHORT).show();
         return true;
     }

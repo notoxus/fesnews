@@ -32,19 +32,14 @@ public class NewsService {
     private static final String COLLECTION_NEWS = "news";
     private static final int MAX_ITEMS_PER_SOURCE = 10;
 
-    // Danh sách các nguồn RSS của ứng dụng
+    // RSS source
     private static final List<RssSource> RSS_SOURCES = Arrays.asList(
-            // Nguồn chuyên biệt: ngưỡng lọc thường (strictFilter = false)
-            new RssSource("Thanh Niên - Văn hóa", "https://thanhnien.vn/rss/van-hoa.rss", false),
             new RssSource("VnExpress - Du lịch", "https://vnexpress.net/rss/du-lich.rss", false),
-            new RssSource("Thanh Niên - Đời sống", "https://thanhnien.vn/rss/doi-song.rss", false),
-            new RssSource("Thanh Niên - Giải trí", "https://thanhnien.vn/rss/ban-can-biet/giai-tri.rss", false),
-
-            // Nguồn thời sự / tin tổng hợp: siết chặt ngưỡng lọc (strictFilter = true)
-            new RssSource("Thanh Niên - Thời sự", "https://thanhnien.vn/rss/thoi-su.rss", true),
-            new RssSource("VnExpress - Thời sự", "https://vnexpress.net/rss/thoi-su.rss", true),
-            new RssSource("Tuổi Trẻ - Thời sự", "https://tuoitre.vn/rss/thoi-su.rss", true),
-            new RssSource("Tuổi Trẻ - Tin mới nhất", "https://tuoitre.vn/rss/tin-moi-nhat.rss", true)
+            new RssSource("Thanh Niên - Du lịch", "https://thanhnien.vn/rss/du-lich.rss", false),
+            new RssSource("Thanh Niên - Tin tức Sự kiện Du lịch", "https://thanhnien.vn/rss/du-lich/tin-tuc-su-kien.rss", false),
+            new RssSource("Thanh Niên - Khám phá Du lịch", "https://thanhnien.vn/rss/du-lich/kham-pha.rss", false),
+            new RssSource("Thanh Niên - Văn hóa", "https://thanhnien.vn/rss/van-hoa.rss", true),
+            new RssSource("Tuổi Trẻ - Văn hóa", "https://tuoitre.vn/rss/van-hoa.rss", true)
     );
 
     // Dùng chung thread pool, tránh rò rỉ luồng mỗi lần sync

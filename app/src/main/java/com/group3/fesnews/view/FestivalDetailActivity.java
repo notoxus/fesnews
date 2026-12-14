@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -79,6 +80,9 @@ public class FestivalDetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_festival_detail);
 
         String fesId = getIntent().getStringExtra(EXTRA_FESTIVAL_ID);
+        if (fesId == null && getIntent().getData() != null) {
+            fesId = getIntent().getData().getLastPathSegment();
+        }
         if (fesId == null) {
             finish();
             return;
@@ -170,48 +174,17 @@ public class FestivalDetailActivity extends AppCompatActivity {
         });
 
         btnInvite.setOnClickListener(v -> {
-            if (currentFestival == null || !requireLogin()) return;
-            Account user = SessionManager.getInstance().getCurrentUser();
-            EditText edtEmail = new EditText(this);
-            edtEmail.setHint("Nhập email bạn bè...");
-            edtEmail.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                    | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+            if (currentFestival == null) return;
             new AlertDialog.Builder(this)
-                    .setTitle("Mời bạn tham gia " + currentFestival.getName())
-                    .setView(edtEmail)
-                    .setPositiveButton("Gửi lời mời", (d, w) -> {
-                        String email = edtEmail.getText().toString().trim();
-                        if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                            Toast.makeText(this, "Email không hợp lệ!", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        if (email.equalsIgnoreCase(user.getEmail())) {
-                            Toast.makeText(this, "Bạn không thể tự mời chính mình!", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        Invitation inv = new Invitation(
-                                UUID.randomUUID().toString(),
-                                currentFestival.getId(),
-                                currentFestival.getName(),
-                                currentFestival.getStartDate(),
-                                user.getUid(),
-                                user.getName(),
-                                email,
-                                Status.PENDING.name()
-                        );
-                        invitationService.sendInvitation(inv, new Callback<Void>() {
-                            @Override
-                            public void onSuccess(Void r) {
-                                Toast.makeText(FestivalDetailActivity.this, "Đã gửi lời mời!", Toast.LENGTH_SHORT).show();
-                            }
-
-                            @Override
-                            public void onError(Exception e) {
-                                Toast.makeText(FestivalDetailActivity.this, "Lỗi gửi lời mời: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                            }
-                        });
-                    })
-                    .setNegativeButton("Hủy", null)
+                    .setTitle("Mời bạn tham gia")
+                    .setItems(new String[]{"Chia sẻ liên kết", "Mời tài khoản Fesnews qua email"},
+                            (dialog, which) -> {
+                                if (which == 0) {
+                                    shareFestivalInvitation(currentFestival);
+                                } else if (requireLogin()) {
+                                    showEmailInvitationDialog();
+                                }
+                            })
                     .show();
         });
 
@@ -248,6 +221,78 @@ public class FestivalDetailActivity extends AppCompatActivity {
         }
         if (place != null && !place.isEmpty()) return place;
         return prov != null && !prov.isEmpty() ? prov : "Việt Nam";
+    }
+
+    private void showEmailInvitationDialog() {
+        Account user = SessionManager.getInstance().getCurrentUser();
+        if (user == null || currentFestival == null) return;
+
+        EditText edtEmail = new EditText(this);
+        edtEmail.setHint("Email tài khoản Fesnews của bạn bè");
+        edtEmail.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        new AlertDialog.Builder(this)
+                .setTitle("Mời vào Fesnews")
+                .setMessage("Lời mời sẽ xuất hiện trong mục Sự kiện của tài khoản dùng email này. Email không được gửi tự động.")
+                .setView(edtEmail)
+                .setPositiveButton("Tạo lời mời", (dialog, which) -> {
+                    String email = edtEmail.getText().toString().trim();
+                    if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                        Toast.makeText(this, "Email không hợp lệ!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (email.equalsIgnoreCase(user.getEmail())) {
+                        Toast.makeText(this, "Bạn không thể tự mời chính mình!", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Invitation invitation = new Invitation(
+                            UUID.randomUUID().toString(),
+                            currentFestival.getId(),
+                            currentFestival.getName(),
+                            currentFestival.getStartDate(),
+                            user.getUid(),
+                            user.getName(),
+                            email,
+                            Status.PENDING.name()
+                    );
+                    invitationService.sendInvitation(invitation, new Callback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            Toast.makeText(FestivalDetailActivity.this,
+                                    "Lời mời đã được tạo trong Fesnews.", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            Toast.makeText(FestivalDetailActivity.this,
+                                    "Không tạo được lời mời: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void shareFestivalInvitation(Festival festival) {
+        String start = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                .format(new Date(festival.getStartDate()));
+        String end = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                .format(new Date(festival.getEndDate()));
+        Uri deepLink = new Uri.Builder()
+                .scheme("fesnews")
+                .authority("festival")
+                .appendPath(festival.getId())
+                .build();
+        String message = "Mình muốn rủ bạn tham gia " + festival.getName() + "!\n"
+                + "📍 " + describeLocation(festival) + "\n"
+                + "📅 " + start + " - " + end + "\n\n"
+                + "Mở lễ hội trong Fesnews: " + deepLink;
+
+        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+        sendIntent.setType("text/plain");
+        sendIntent.putExtra(Intent.EXTRA_SUBJECT, "Mời bạn tham gia " + festival.getName());
+        sendIntent.putExtra(Intent.EXTRA_TEXT, message);
+        startActivity(Intent.createChooser(sendIntent, "Mời bạn qua"));
     }
 
     private void bindMapLocationCard(Festival fes, FrameLayout preview, TextView hint) {
