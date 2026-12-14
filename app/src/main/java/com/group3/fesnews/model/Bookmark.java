@@ -17,6 +17,7 @@ import androidx.room.Index;
 public class Bookmark {
 
     @PrimaryKey
+    @NonNull
     private String id;
 
     private String accountId;

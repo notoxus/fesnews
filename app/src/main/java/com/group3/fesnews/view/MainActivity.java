@@ -15,6 +15,17 @@ import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.databinding.ActivityMainBinding;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.view.MenuItem;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.RoundedBitmapDrawable;
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory;
+import com.group3.fesnews.controller.ImageLoader;
 
 public class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
@@ -26,6 +37,7 @@ public class MainActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        binding.bottomNavigationView.setItemIconTintList(null);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowInsetsControllerCompat controller =
@@ -86,6 +98,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateAdminVisibility() {
         boolean isAdmin = SessionManager.getInstance().isAdmin();
         binding.bottomNavigationView.getMenu().findItem(R.id.admin).setVisible(isAdmin);
+        updateProfileTabIcon();
     }
 
     public void switchToTab(int menuItemId) {
@@ -110,5 +123,58 @@ public class MainActivity extends AppCompatActivity {
         }
         activeFragment = target;
         tx.commit();
+    }
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    // Guest: icon mặc định | Có ảnh: avatar tròn | Chưa có ảnh: US / AD
+    public void updateProfileTabIcon() {
+        MenuItem item = binding.bottomNavigationView.getMenu().findItem(R.id.profile);
+        if (item == null) return;
+        Account user = SessionManager.getInstance().getCurrentUser();
+
+        if (user == null) {
+            item.setIcon(R.drawable.ic_nav_profile);
+            return;
+        }
+
+        item.setIcon(initialsDrawable(user.isAdmin() ? "AD" : "US")); // hiện tạm khi đang tải ảnh
+        final String url = user.getAvatarUrl();
+        if (url == null || url.trim().isEmpty()) return;
+
+        ImageLoader.loadBitmap(url, bitmap -> {
+            if (isFinishing() || isDestroyed()) return;
+            Account now = SessionManager.getInstance().getCurrentUser();
+            if (now == null || !url.equals(now.getAvatarUrl())) return;
+            int w = bitmap.getWidth(), h = bitmap.getHeight(), s = Math.min(w, h);
+            Bitmap square = Bitmap.createBitmap(bitmap, (w - s) / 2, (h - s) / 2, s, s);
+            Bitmap scaled = Bitmap.createScaledBitmap(square, dp(48), dp(48), true);
+            RoundedBitmapDrawable circle = RoundedBitmapDrawableFactory.create(getResources(), scaled);
+            circle.setCircular(true);
+            item.setIcon(circle);
+        });
+    }
+
+    private Drawable initialsDrawable(String text) {
+        int size = dp(48);
+        int purple = ContextCompat.getColor(this, R.color.purple_primary);
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFEDE7F6);
+        c.drawCircle(size / 2f, size / 2f, size / 2f, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(2));
+        p.setColor(purple);
+        c.drawCircle(size / 2f, size / 2f, size / 2f - dp(1), p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(size * 0.42f);
+        float y = size / 2f - (p.descent() + p.ascent()) / 2f;
+        c.drawText(text, size / 2f, y, p);
+        return new BitmapDrawable(getResources(), bmp);
     }
 }

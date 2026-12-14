@@ -1,17 +1,24 @@
 package com.group3.fesnews.view;
 
 import android.annotation.SuppressLint;
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -29,6 +36,7 @@ import com.group3.fesnews.controller.NotificationService;
 import com.group3.fesnews.controller.RecommendedFestivalAdapter;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.FesActivity;
@@ -47,7 +55,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
     public static final String EXTRA_FESTIVAL_ID = "extra_festival_id";
     private final FesService fesService = new FesService(new FirebaseFesRepo());
     private final NotificationService notificationService = new NotificationService();
-    private final BookmarkService bookmarkService = new BookmarkService();
+    private final BookmarkService bookmarkService = DatabaseClient.getBookmarkService();
     private final NewsService newsService = new NewsService();
     private final MapApiHandler mapApiHandler = new MapApiHandler();
     private final InvitationService invitationService = new InvitationService();
@@ -57,17 +65,18 @@ public class FestivalDetailActivity extends AppCompatActivity {
     private TextView tvActivitiesHeader, tvNewsHeader, tvRelatedHeader;
     private RecyclerView rvRelated;
     private MaterialButton btnBookmark, btnReminder;
-    
-    private WorkScheduler workScheduler;
-    private Festival festival;
-    private String currentAccountId;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && currentFestival != null) {
+                    toggleReminderAfterPermission();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_festival_detail);
-
-        workScheduler = new WorkScheduler(this);
 
         String fesId = getIntent().getStringExtra(EXTRA_FESTIVAL_ID);
         if (fesId == null) {
@@ -88,6 +97,9 @@ public class FestivalDetailActivity extends AppCompatActivity {
         TextView tvLocation = findViewById(R.id.tv_detail_location);
         TextView tvDate = findViewById(R.id.tv_detail_date);
         TextView tvDesc = findViewById(R.id.tv_detail_description);
+        FrameLayout mapPreview = findViewById(R.id.detail_map_preview);
+        TextView tvMapPreviewHint = findViewById(R.id.tv_detail_map_preview_hint);
+        View mapPreviewClick = findViewById(R.id.view_detail_map_preview_click);
         btnReminder = findViewById(R.id.btn_detail_reminder);
         MaterialButton btnMap = findViewById(R.id.btn_detail_map);
         MaterialButton btnInvite = findViewById(R.id.btn_detail_invite);
@@ -100,6 +112,9 @@ public class FestivalDetailActivity extends AppCompatActivity {
         tvRelatedHeader = findViewById(R.id.tv_detail_related_header);
         rvRelated = findViewById(R.id.rv_detail_related);
         rvRelated.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        bookmarkService.whenCacheReady(() -> {
+            if (!isFinishing() && currentFestival != null) refreshActionButtons();
+        });
 
         fesService.getFestivalById(fesId, new Callback<Festival>() {
             @SuppressLint("SetTextI18n")
@@ -113,6 +128,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
                 SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
                 tvDate.setText("📅 " + sdf.format(new Date(fes.getStartDate())) + " - " + sdf.format(new Date(fes.getEndDate())));
                 tvDesc.setText(fes.getDescription());
+                bindMapLocationCard(fes, mapPreview, tvMapPreviewHint);
 
                 refreshActionButtons();
                 bindActivities(fes);
@@ -129,8 +145,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
 
         btnReminder.setOnClickListener(v -> {
             if (currentFestival == null || !requireLogin()) return;
-            notificationService.toggleEventReminder(this, currentUid(), currentFestival.getId(), currentFestival.getName());
-            refreshActionButtons();
+            toggleReminder();
         });
 
         btnBookmark.setOnClickListener(v -> {
@@ -143,6 +158,14 @@ public class FestivalDetailActivity extends AppCompatActivity {
             if (currentFestival == null) return;
             double lat = currentFestival.getLocation() != null ? currentFestival.getLocation().getLatitude() : 0;
             double lng = currentFestival.getLocation() != null ? currentFestival.getLocation().getLongitude() : 0;
+            mapApiHandler.openDirections(this, lat, lng, currentFestival.getName());
+        });
+        mapPreviewClick.setOnClickListener(v -> {
+            if (currentFestival == null) return;
+            double lat = currentFestival.getLocation() != null
+                    ? currentFestival.getLocation().getLatitude() : 0;
+            double lng = currentFestival.getLocation() != null
+                    ? currentFestival.getLocation().getLongitude() : 0;
             mapApiHandler.openDirections(this, lat, lng, currentFestival.getName());
         });
 
@@ -212,7 +235,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
     private void refreshActionButtons() {
         if (currentFestival == null) return;
         String uid = currentUid();
-        btnReminder.setText(notificationService.isJoined(uid, currentFestival.getId()) ? "Đã nhắc lịch" : "Nhắc lịch");
+        btnReminder.setText(notificationService.isJoined(this, uid, currentFestival.getId()) ? "Đã nhắc lịch" : "Nhắc lịch");
         btnBookmark.setText(bookmarkService.isBookmarked(uid, currentFestival.getId()) ? "★ Đã lưu" : "☆ Lưu yêu thích");
     }
 
@@ -225,6 +248,18 @@ public class FestivalDetailActivity extends AppCompatActivity {
         }
         if (place != null && !place.isEmpty()) return place;
         return prov != null && !prov.isEmpty() ? prov : "Việt Nam";
+    }
+
+    private void bindMapLocationCard(Festival fes, FrameLayout preview, TextView hint) {
+        if (fes.getLocation() == null
+                || (fes.getLocation().getLatitude() == 0.0
+                && fes.getLocation().getLongitude() == 0.0)) {
+            preview.setVisibility(View.GONE);
+            return;
+        }
+
+        hint.setText("📍 " + describeLocation(fes)
+                + "\nChạm để mở địa điểm trên Google Maps");
     }
 
     // highlighted activity
@@ -275,6 +310,8 @@ public class FestivalDetailActivity extends AppCompatActivity {
                 for (News n : list) {
                     View item = inflater.inflate(R.layout.item_news, layoutNews, false);
                     ((TextView) item.findViewById(R.id.tv_news_title)).setText(n.getTitle());
+                    ((TextView) item.findViewById(R.id.tv_news_summary)).setText(
+                            n.getSummary() == null ? "" : n.getSummary());
                     ((TextView) item.findViewById(R.id.tv_news_meta)).setText(
                             (n.getSourceName() != null ? n.getSourceName() : "") + " · " + sdf.format(new Date(n.getPublishedAt())));
                     ImageLoader.load(n.getImageUrl(), item.findViewById(R.id.iv_news_thumb), android.R.drawable.ic_menu_gallery);
@@ -290,6 +327,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
 
             @Override
             public void onError(Exception e) {
+                layoutNews.removeAllViews();
                 tvNewsHeader.setVisibility(View.GONE);
             }
         });
@@ -333,21 +371,23 @@ public class FestivalDetailActivity extends AppCompatActivity {
         return false;
     }
 
-    // Khi người dùng bật nhắc lịch
-    private void enableReminder() {
-        workScheduler.scheduleAllReminders(
-                currentAccountId,
-                festival.getId(),
-                festival.getName(),
-                festival.getStartDate()
-        );
+    private void toggleReminder() {
+        String accountId = currentUid();
+        String festivalId = currentFestival.getId();
+        boolean alreadyEnabled = notificationService.isJoined(this, accountId, festivalId);
+        if (!alreadyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        toggleReminderAfterPermission();
     }
 
-    // Khi người dùng tắt nhắc lịch
-    private void disableReminder() {
-        workScheduler.cancelReminder(
-                currentAccountId,
-                festival.getId()
-        );
+    private void toggleReminderAfterPermission() {
+        notificationService.toggleEventReminder(this, currentUid(), currentFestival.getId(),
+                currentFestival.getName(), currentFestival.getStartDate());
+        refreshActionButtons();
     }
+
 }

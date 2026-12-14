@@ -1,3 +1,5 @@
+package com.group3.fesnews.view;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,7 +17,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class FesActivityAdapte extends RecyclerView.Adapter<FesActivityAdapter.ActivityViewHolder> {
+public class FesActivityAdapter extends RecyclerView.Adapter<FesActivityAdapter.ActivityViewHolder> {
 
     public static class ActivityItem {
         private final FesActivity activity;

@@ -1,8 +1,14 @@
+package com.group3.fesnews.controller;
+
 import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
+import com.group3.fesnews.db.AppDatabase;
+import com.group3.fesnews.db.DatabaseClient;
+import com.group3.fesnews.db.NotificationDao;
+import com.group3.fesnews.model.Notification;
 
 public class ReminderWorker extends Worker {
     
@@ -104,7 +110,8 @@ public class ReminderWorker extends Worker {
             );
 
             if (!sent) {
-                return Result.retry();
+                // Thiếu quyền thông báo thì thử lại cũng không giải quyết được.
+                return Result.success();
             }
 
             // 5. Đánh dấu thông báo đã gửi

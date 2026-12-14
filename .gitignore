@@ -8,3 +8,8 @@
 .externalNativeBuild
 .cxx
 google-services.json
+
+# Firebase service account (không commit)
+/tools/serviceAccountKey.json
+/tools/service_account.json
+/tools/*service*account*.json

@@ -201,7 +201,7 @@
                     android:layout_height="52dp"
                     android:layout_marginTop="14dp"
                     android:backgroundTint="#FAFAFC"
-                    android:text="Đăng nhập bằng google"
+                    android:text="@string/continue_with_gg"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"

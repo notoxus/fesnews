@@ -1,10 +1,11 @@
 package com.group3.fesnews.view;
 
-import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,12 +14,15 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import com.google.android.material.tabs.TabLayout;
+
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.group3.fesnews.R;
 import com.group3.fesnews.controller.AdminFestivalAdapter;
 import com.group3.fesnews.controller.AdminNewsAdapter;
@@ -27,6 +31,7 @@ import com.group3.fesnews.controller.FesService;
 import com.group3.fesnews.controller.NewsService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Address;
 import com.group3.fesnews.model.CategoryEnum;
@@ -36,6 +41,7 @@ import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.Location;
 import com.group3.fesnews.model.News;
 
+import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -47,57 +53,57 @@ import java.util.Map;
 import java.util.UUID;
 
 public class AdminFragment extends Fragment {
+    private static final String STATUS_PENDING = "PENDING";
+    private static final String STATUS_APPROVED = "APPROVED";
+    private static final String STATUS_REJECTED = "REJECTED";
+    private static final String[] SECTION_LABELS = {
+            "Quản lý tin tức", "Quản lý lễ hội", "Thống kê"
+    };
+
     private final FesService fesService = new FesService(new FirebaseFesRepo());
     private final NewsService newsService = new NewsService();
-    private final BookmarkService bookmarkService = new BookmarkService();
+    private final BookmarkService bookmarkService = DatabaseClient.getBookmarkService();
 
     private TextView tvStatTotal, tvStatPending, tvStatLikes, tvAnalytics;
-    private RecyclerView rvPending, rvFestivals;
-    private View sectionRss, sectionFestivals, sectionStats;
-    private TextView tvRssEmpty;
+    private TextView tvNewsEmpty, tvNewsCount, tvFestivalsEmpty;
+    private RecyclerView rvAdminNews, rvFestivals;
+    private View sectionNews, sectionFestivals, sectionStats;
+    private EditText edtFestivalSearch;
+    private MaterialAutoCompleteTextView edtSection;
 
     private final List<Festival> festivals = new ArrayList<>();
+    private final List<Festival> filteredFestivals = new ArrayList<>();
+    private final List<News> newsItems = new ArrayList<>();
+    private AdminFestivalAdapter festivalAdapter;
+    private AdminNewsAdapter newsAdapter;
+    private String newsStatus = STATUS_PENDING;
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
-    @SuppressLint("SetTextI18n")
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_admin, container, false);
+
         tvStatTotal = view.findViewById(R.id.tv_stat_total_festivals);
         tvStatPending = view.findViewById(R.id.tv_stat_pending_news);
         tvStatLikes = view.findViewById(R.id.tv_stat_total_likes);
         tvAnalytics = view.findViewById(R.id.tv_admin_analytics_summary);
-        rvPending = view.findViewById(R.id.rv_pending_rss_news);
+        tvNewsEmpty = view.findViewById(R.id.tv_admin_news_empty);
+        tvNewsCount = view.findViewById(R.id.tv_admin_news_count);
+        tvFestivalsEmpty = view.findViewById(R.id.tv_admin_festivals_empty);
+        rvAdminNews = view.findViewById(R.id.rv_admin_news);
         rvFestivals = view.findViewById(R.id.rv_admin_festivals);
-        sectionRss = view.findViewById(R.id.section_admin_rss);
+        sectionNews = view.findViewById(R.id.section_admin_news);
         sectionFestivals = view.findViewById(R.id.section_admin_festivals);
         sectionStats = view.findViewById(R.id.section_admin_stats);
-        rvPending.setLayoutManager(new LinearLayoutManager(requireContext()));
-        rvFestivals.setLayoutManager(new LinearLayoutManager(requireContext()));
+        edtFestivalSearch = view.findViewById(R.id.edt_admin_festival_search);
+        edtSection = view.findViewById(R.id.edt_admin_section);
 
-        tvRssEmpty = new TextView(requireContext());
-        tvRssEmpty.setText("Không có tin chờ duyệt.");
-        tvRssEmpty.setTextColor(requireContext().getColor(R.color.text_secondary));
-        tvRssEmpty.setVisibility(View.GONE);
-        ((ViewGroup) sectionRss).addView(tvRssEmpty);
-
-        TabLayout tabs = view.findViewById(R.id.tab_admin_sections);
-        tabs.addTab(tabs.newTab().setText("Duyệt tin RSS"));
-        tabs.addTab(tabs.newTab().setText("Quản lý lễ hội"));
-        tabs.addTab(tabs.newTab().setText("Thống kê"));
-        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                int p = tab.getPosition();
-                sectionRss.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
-                sectionFestivals.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
-                sectionStats.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
-            }
-
-            @Override public void onTabUnselected(TabLayout.Tab tab) {}
-            @Override public void onTabReselected(TabLayout.Tab tab) {}
-        });
+        setupRecyclerViews();
+        setupSectionDropdown();
+        setupNewsStatusChips(view);
+        setupFestivalSearch();
 
         view.findViewById(R.id.btn_admin_sync_rss).setOnClickListener(v -> syncRss());
         view.findViewById(R.id.btn_add_new_festival).setOnClickListener(v -> showFestivalDialog(null));
@@ -109,7 +115,7 @@ public class AdminFragment extends Fragment {
         super.onResume();
         if (!SessionManager.getInstance().isAdmin()) return;
         loadFestivals();
-        loadPendingNews();
+        loadNewsByStatus();
     }
 
     @Override
@@ -117,8 +123,98 @@ public class AdminFragment extends Fragment {
         super.onHiddenChanged(hidden);
         if (!hidden && SessionManager.getInstance().isAdmin()) {
             loadFestivals();
-            loadPendingNews();
+            loadNewsByStatus();
         }
+    }
+
+    private void setupRecyclerViews() {
+        rvAdminNews.setLayoutManager(new LinearLayoutManager(requireContext()));
+        rvFestivals.setLayoutManager(new LinearLayoutManager(requireContext()));
+
+        newsAdapter = new AdminNewsAdapter(newsItems, new AdminNewsAdapter.Listener() {
+            @Override
+            public void onOpen(News news) {
+                openArticle(news);
+            }
+
+            @Override
+            public void onApprove(News news) {
+                chooseFestivalAndApprove(news);
+            }
+
+            @Override
+            public void onUnapprove(News news) {
+                confirmUnapprove(news);
+            }
+
+            @Override
+            public void onReject(News news) {
+                newsService.rejectNews(news.getId(), simpleResult(getString(R.string.news_rejected_done)));
+            }
+
+            @Override
+            public void onDelete(News news) {
+                confirmDeleteNews(news);
+            }
+        });
+        rvAdminNews.setAdapter(newsAdapter);
+
+        festivalAdapter = new AdminFestivalAdapter(filteredFestivals, new AdminFestivalAdapter.Listener() {
+            @Override
+            public void onEdit(Festival festival) {
+                showFestivalDialog(festival);
+            }
+
+            @Override
+            public void onDelete(Festival festival) {
+                confirmDelete(festival);
+            }
+        });
+        rvFestivals.setAdapter(festivalAdapter);
+    }
+
+    private void setupSectionDropdown() {
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
+                android.R.layout.simple_list_item_1, SECTION_LABELS);
+        edtSection.setAdapter(adapter);
+        edtSection.setText(SECTION_LABELS[0], false);
+        edtSection.setOnItemClickListener((parent, view, position, id) -> switchSection(position));
+    }
+
+    private void switchSection(int position) {
+        sectionNews.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
+        sectionFestivals.setVisibility(position == 1 ? View.VISIBLE : View.GONE);
+        sectionStats.setVisibility(position == 2 ? View.VISIBLE : View.GONE);
+        if (position == 1) applyFestivalFilter();
+    }
+
+    private void setupNewsStatusChips(View view) {
+        ChipGroup chips = view.findViewById(R.id.chip_group_news_status);
+        chips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            int id = checkedIds.get(0);
+            if (id == R.id.chip_news_approved) newsStatus = STATUS_APPROVED;
+            else if (id == R.id.chip_news_rejected) newsStatus = STATUS_REJECTED;
+            else newsStatus = STATUS_PENDING;
+            loadNewsByStatus();
+        });
+    }
+
+    private void setupFestivalSearch() {
+        edtFestivalSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                applyFestivalFilter();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 
     // RSS moderation
@@ -129,7 +225,7 @@ public class AdminFragment extends Fragment {
             public void onSuccess(List<News> added) {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(), "Đã thêm " + added.size() + " tin mới", Toast.LENGTH_SHORT).show();
-                loadPendingNews();
+                loadNewsByStatus();
             }
 
             @Override
@@ -140,120 +236,157 @@ public class AdminFragment extends Fragment {
         });
     }
 
-    private void loadPendingNews() {
-        newsService.getPendingNews(new Callback<List<News>>() {
-            @Override
-            public void onSuccess(List<News> list) {
-                if (!isAdded()) return;
-                tvStatPending.setText(String.valueOf(list.size()));
-                tvRssEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
-                rvPending.setAdapter(new AdminNewsAdapter(list, new AdminNewsAdapter.Listener() {
-                    @Override
-                    public void onApprove(News news) {
-                        approveNewsAutomatically(news);
-                    }
+    private void loadNewsByStatus() {
+        if (newsStatus.equals(STATUS_APPROVED)) {
+            newsService.getApprovedNews(new Callback<List<News>>() {
+                @Override
+                public void onSuccess(List<News> list) {
+                    bindNews(list);
+                }
 
-                    @Override
-                    public void onReject(News news) {
-                        newsService.rejectNews(news.getId(), simpleResult("Đã từ chối tin"));
-                    }
+                @Override
+                public void onError(Exception e) {
+                    showNewsError(e);
+                }
+            });
+        } else if (newsStatus.equals(STATUS_REJECTED)) {
+            newsService.getRejectedNews(new Callback<List<News>>() {
+                @Override
+                public void onSuccess(List<News> list) {
+                    bindNews(list);
+                }
 
-                    @Override
-                    public void onOpen(News news) {
-                        Intent i = new Intent(requireContext(), NewsWebViewActivity.class);
-                        i.putExtra(NewsWebViewActivity.EXTRA_URL, news.getArticleUrl());
-                        i.putExtra(NewsWebViewActivity.EXTRA_TITLE, news.getTitle());
-                        startActivity(i);
-                    }
-                }));
-            }
+                @Override
+                public void onError(Exception e) {
+                    showNewsError(e);
+                }
+            });
+        } else {
+            newsService.getPendingNews(new Callback<List<News>>() {
+                @Override
+                public void onSuccess(List<News> list) {
+                    if (!isAdded()) return;
+                    tvStatPending.setText(String.valueOf(list.size()));
+                    bindNews(list);
+                }
 
-            @Override
-            public void onError(Exception e) {
-                if (!isAdded()) return;
-                Toast.makeText(requireContext(), "Lỗi tải tin: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
+                @Override
+                public void onError(Exception e) {
+                    showNewsError(e);
+                }
+            });
+        }
     }
 
-    private void approveNewsAutomatically(News news) {
+    private void bindNews(List<News> list) {
+        if (!isAdded()) return;
+        newsItems.clear();
+        if (list != null) newsItems.addAll(list);
+        newsAdapter.notifyDataSetChanged();
+        tvNewsCount.setText(getString(R.string.news_count_format, newsItems.size()));
+        tvNewsEmpty.setVisibility(newsItems.isEmpty() ? View.VISIBLE : View.GONE);
+        if (newsItems.isEmpty()) {
+            if (newsStatus.equals(STATUS_APPROVED)) {
+                tvNewsEmpty.setText(R.string.news_empty_approved);
+            } else if (newsStatus.equals(STATUS_REJECTED)) {
+                tvNewsEmpty.setText(R.string.news_empty_rejected);
+            } else {
+                tvNewsEmpty.setText(R.string.news_empty_pending);
+            }
+        }
+    }
+
+    private void showNewsError(Exception e) {
+        if (!isAdded()) return;
+        Toast.makeText(requireContext(), "Lỗi tải tin: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+    }
+
+    private void openArticle(News news) {
+        Intent i = new Intent(requireContext(), NewsWebViewActivity.class);
+        i.putExtra(NewsWebViewActivity.EXTRA_URL, news.getArticleUrl());
+        i.putExtra(NewsWebViewActivity.EXTRA_TITLE, news.getTitle());
+        startActivity(i);
+    }
+
+    // Khi duyệt tin, Admin phải gắn tin với một lễ hội để tin hiện trong trang chi tiết lễ hội.
+    private void chooseFestivalAndApprove(News news) {
         if (!festivals.isEmpty()) {
-            approveNewsWithFestivalMatch(news);
+            showApprovalFestivalDialog(news, festivals);
             return;
         }
-
-        // The RSS and festival requests can finish in either order. Load festivals here
-        // if an admin approves an article before the initial festival request completes.
         fesService.getFestivals(new FilterCriteria.Builder().build(), new Callback<List<Festival>>() {
             @Override
             public void onSuccess(List<Festival> result) {
                 if (!isAdded()) return;
-                festivals.clear();
-                festivals.addAll(result);
-                approveNewsWithFestivalMatch(news);
+                if (result == null || result.isEmpty()) {
+                    Toast.makeText(requireContext(),
+                            "Chưa có lễ hội để gắn tin. Hãy thêm lễ hội trước.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                showApprovalFestivalDialog(news, result);
             }
 
             @Override
             public void onError(Exception e) {
                 if (!isAdded()) return;
-                Toast.makeText(requireContext(), "Không tải được lễ hội để gắn tin: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(requireContext(), "Lỗi tải lễ hội: " + e.getMessage(),
+                        Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void approveNewsWithFestivalMatch(News news) {
-        int festivalIndex = suggestFestival(news);
-        String fesId = festivalIndex >= 0 ? festivals.get(festivalIndex).getId() : null;
-        String message = festivalIndex >= 0
-                ? "Đã duyệt và gắn tin với " + festivals.get(festivalIndex).getName()
-                : "Đã duyệt tin; chưa tìm thấy lễ hội phù hợp để gắn";
-        newsService.approveNews(news.getId(), fesId, simpleResult(message));
+    private void showApprovalFestivalDialog(News news, List<Festival> festivalList) {
+        String[] names = new String[festivalList.size()];
+        int preselect = -1;
+        for (int i = 0; i < festivalList.size(); i++) {
+            Festival fes = festivalList.get(i);
+            names[i] = fes.getName();
+            if (preselect < 0 && news.getSuggestedCategory() != null
+                    && fes.getCat() != null
+                    && news.getSuggestedCategory().equals(fes.getCat().name())) {
+                preselect = i;
+            }
+        }
+
+        final int[] selected = {preselect};
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Gắn tin với lễ hội")
+                .setSingleChoiceItems(names, preselect, (dialog, which) -> selected[0] = which)
+                .setPositiveButton("Duyệt", (dialog, which) -> {
+                    if (selected[0] < 0 || selected[0] >= festivalList.size()) {
+                        Toast.makeText(requireContext(), "Vui lòng chọn lễ hội liên quan!",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Festival fes = festivalList.get(selected[0]);
+                    newsService.approveNews(news.getId(), fes.getId(),
+                            simpleResult("Đã duyệt tin cho " + fes.getName()));
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
-    // Depend on keywords
-    private int suggestFestival(News news) {
-        if (news.getFesId() != null && !news.getFesId().isEmpty()) {
-            for (int i = 0; i < festivals.size(); i++) {
-                if (festivals.get(i).getId().equals(news.getFesId())) return i;
-            }
-        }
-        String content = ((news.getTitle() != null ? news.getTitle() : "") + " "
-                + (news.getSummary() != null ? news.getSummary() : "")).toLowerCase(Locale.ROOT);
+    private void confirmUnapprove(News news) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.revoke_news_title)
+                .setMessage(R.string.revoke_news_message)
+                .setPositiveButton(R.string.revoke_approval, (d, w) ->
+                        newsService.unapproveNews(news.getId(),
+                                simpleResult(getString(R.string.news_revoked))))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
 
-        int best = -1, bestScore = 1;
-        List<String> genericTokens = java.util.Arrays.asList(
-                "festival", "lễ", "hội", "hoa", "quốc", "tế", "năm", "lần", "thứ"
-        );
-        for (int i = 0; i < festivals.size(); i++) {
-            Festival f = festivals.get(i);
-            int score = 0;
-
-            // 1. Khớp từ khóa trong tên lễ hội
-            if (f.getName() != null) {
-                for (String token : f.getName().toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
-                    if (token.length() >= 3 && !genericTokens.contains(token) && content.contains(token)) score += 2;
-                }
-            }
-
-            // 2. Khớp địa phương (Tỉnh/Thành phố)
-            if (f.getLocation() != null && f.getLocation().getAddress() != null) {
-                String prov = f.getLocation().getAddress().getProvince();
-                if (prov != null && !prov.isEmpty() && content.contains(prov.toLowerCase(Locale.ROOT))) {
-                    score += 2;
-                }
-            }
-
-            // 3. Khớp thể loại (CategoryEnum)
-            if (f.getCat() != null && f.getCat().name().equals(news.getSuggestedCategory())) {
-                score += 1;
-            }
-
-            if (score > bestScore) {
-                bestScore = score;
-                best = i;
-            }
-        }
-        return best;
+    private void confirmDeleteNews(News news) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.delete_news_title)
+                .setMessage(R.string.delete_news_message)
+                .setPositiveButton(R.string.delete, (d, w) ->
+                        newsService.deleteNews(news.getId(),
+                                simpleResult(getString(R.string.news_deleted))))
+                .setNegativeButton("Hủy", null)
+                .show();
     }
 
     private Callback<Void> simpleResult(String okMessage) {
@@ -262,7 +395,7 @@ public class AdminFragment extends Fragment {
             public void onSuccess(Void result) {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(), okMessage, Toast.LENGTH_SHORT).show();
-                loadPendingNews();
+                loadNewsByStatus();
             }
 
             @Override
@@ -283,17 +416,7 @@ public class AdminFragment extends Fragment {
                 festivals.addAll(result);
                 tvStatTotal.setText(String.valueOf(result.size()));
                 tvStatLikes.setText(String.valueOf(bookmarkService.getTotalBookmarks()));
-                rvFestivals.setAdapter(new AdminFestivalAdapter(festivals, new AdminFestivalAdapter.Listener() {
-                    @Override
-                    public void onEdit(Festival festival) {
-                        showFestivalDialog(festival);
-                    }
-
-                    @Override
-                    public void onDelete(Festival festival) {
-                        confirmDelete(festival);
-                    }
-                }));
+                applyFestivalFilter();
                 bindAnalytics(result);
             }
 
@@ -303,6 +426,35 @@ public class AdminFragment extends Fragment {
                 Toast.makeText(requireContext(), "ERROR: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void applyFestivalFilter() {
+        if (edtFestivalSearch == null) return;
+        String query = normalize(edtFestivalSearch.getText().toString());
+        filteredFestivals.clear();
+        for (Festival festival : festivals) {
+            if (query.isEmpty()
+                    || normalize(festival.getName()).contains(query)
+                    || normalize(provinceOf(festival)).contains(query)) {
+                filteredFestivals.add(festival);
+            }
+        }
+        festivalAdapter.notifyDataSetChanged();
+        tvFestivalsEmpty.setVisibility(filteredFestivals.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private String provinceOf(Festival festival) {
+        return festival.getLocation() != null && festival.getLocation().getAddress() != null
+                ? festival.getLocation().getAddress().getProvince() : "";
+    }
+
+    private String normalize(String value) {
+        if (value == null) return "";
+        return Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT)
+                .replace('đ', 'd')
+                .trim();
     }
 
     private void bindAnalytics(List<Festival> list) {
@@ -320,7 +472,8 @@ public class AdminFragment extends Fragment {
         sb.append("Đang diễn ra: ").append(ongoing).append("  ·  Sắp diễn ra: ").append(upcoming).append("\n\n");
         sb.append("Theo danh mục:\n");
         for (CategoryEnum c : CategoryEnum.values()) {
-            sb.append("• ").append(c.getDisplayName()).append(": ").append((byCat.get(c) == null ? 0 : byCat.get(c))).append('\n');
+            sb.append("• ").append(c.getDisplayName()).append(": ")
+                    .append(byCat.get(c) == null ? 0 : byCat.get(c)).append('\n');
         }
         tvAnalytics.setText(sb.toString().trim());
     }
@@ -347,7 +500,7 @@ public class AdminFragment extends Fragment {
                 .show();
     }
 
-    // Add new
+    // Add / edit festival
     private void showFestivalDialog(@Nullable Festival existing) {
         View form = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_modify_festival, null);
         EditText edtName = form.findViewById(R.id.edt_fes_name);

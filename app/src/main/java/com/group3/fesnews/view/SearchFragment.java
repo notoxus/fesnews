@@ -13,32 +13,42 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.util.Pair;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.datepicker.MaterialDatePicker;
 
 import com.group3.fesnews.R;
 import com.group3.fesnews.controller.FesService;
-import com.group3.fesnews.controller.NewsService;
 import com.group3.fesnews.db.FirebaseFesRepo;
-import com.group3.fesnews.model.Callback;
+import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.model.FesActivity;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
-import com.group3.fesnews.model.News;
-
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.text.SimpleDateFormat;
+import android.content.Intent;
 
 public class SearchFragment extends Fragment {
 
     private EditText edtSearchKeyword;
+    private EditText edtSearchProvince;
     private ImageButton btnSearch;
+    private MaterialButton btnDateRange;
+    private MaterialButton btnClearFilters;
+    private MaterialButton btnShowAllFestivals;
 
     private ChipGroup chipGroupCategories;
     private ChipGroup chipGroupSuggestions;
@@ -48,24 +58,29 @@ public class SearchFragment extends Fragment {
 
     private TextView tvSearchOverview;
     private TextView tvSearchResultTitle;
+    private TextView tvSearchSummary;
     private TextView tvSearchEmpty;
 
     private ProgressBar progressSearch;
 
     private RecyclerView rvSearchResults;
     private RecyclerView rvFeaturedActivities;
-    private RecyclerView rvFeaturedNews;
 
     private FesService fesService;
-    private NewsService newsService;
 
     private FestivalSearchAdapter festivalAdapter;
     private FesActivityAdapter activityAdapter;
-    private NewsAdapter newsAdapter;
+    private final List<Festival> currentFestivalResults = new ArrayList<>();
+    private boolean showAllFestivals;
+    private boolean suppressCategorySearch;
+    private int activeSearchRequest;
 
     private CategoryEnum selectedCategory = null;
+    private long selectedStartDate = 0L;
+    private long selectedEndDate = Long.MAX_VALUE;
 
     private static final int FEATURED_LIMIT = 5;
+    private static final int SEARCH_PREVIEW_COUNT = 3;
 
     public SearchFragment() {
         // Required empty public constructor
@@ -76,7 +91,6 @@ public class SearchFragment extends Fragment {
         super.onCreate(savedInstanceState);
 
         fesService = new FesService(new FirebaseFesRepo());
-        newsService = new NewsService();
     }
 
     @Nullable
@@ -116,7 +130,11 @@ public class SearchFragment extends Fragment {
     private void initViews(View view) {
 
         edtSearchKeyword = view.findViewById(R.id.edt_search_keyword);
+        edtSearchProvince = view.findViewById(R.id.edt_search_province);
         btnSearch = view.findViewById(R.id.btn_search);
+        btnDateRange = view.findViewById(R.id.btn_search_date_range);
+        btnClearFilters = view.findViewById(R.id.btn_clear_search_filters);
+        btnShowAllFestivals = view.findViewById(R.id.btn_search_festivals_all);
 
         chipGroupCategories =
                 view.findViewById(R.id.chip_group_search_categories);
@@ -136,6 +154,8 @@ public class SearchFragment extends Fragment {
         tvSearchResultTitle =
                 view.findViewById(R.id.tv_search_result_title);
 
+        tvSearchSummary = view.findViewById(R.id.tv_search_summary);
+
         tvSearchEmpty =
                 view.findViewById(R.id.tv_search_empty);
 
@@ -148,8 +168,6 @@ public class SearchFragment extends Fragment {
         rvFeaturedActivities =
                 view.findViewById(R.id.rv_featured_activities);
 
-        rvFeaturedNews =
-                view.findViewById(R.id.rv_featured_news);
     }
 
     // ------------------------------------------------
@@ -160,7 +178,11 @@ public class SearchFragment extends Fragment {
 
         festivalAdapter = new FestivalSearchAdapter();
         activityAdapter = new FesActivityAdapter();
-        newsAdapter = new NewsAdapter();
+        festivalAdapter.setOnFestivalClickListener(f -> {
+            Intent i = new Intent(requireContext(), FestivalDetailActivity.class);
+            i.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, f.getId());
+            startActivity(i);
+        });
 
         rvSearchResults.setLayoutManager(
                 new LinearLayoutManager(requireContext())
@@ -170,17 +192,11 @@ public class SearchFragment extends Fragment {
                 new LinearLayoutManager(requireContext())
         );
 
-        rvFeaturedNews.setLayoutManager(
-                new LinearLayoutManager(requireContext())
-        );
-
         rvSearchResults.setAdapter(festivalAdapter);
         rvFeaturedActivities.setAdapter(activityAdapter);
-        rvFeaturedNews.setAdapter(newsAdapter);
 
         rvSearchResults.setNestedScrollingEnabled(false);
         rvFeaturedActivities.setNestedScrollingEnabled(false);
-        rvFeaturedNews.setNestedScrollingEnabled(false);
     }
 
     // ------------------------------------------------
@@ -206,26 +222,16 @@ public class SearchFragment extends Fragment {
             chipGroupCategories.addView(chip);
         }
 
-        chipGroupCategories.setOnCheckedStateChangeListener(
-                (group, checkedIds) -> {
-
-                    selectedCategory = null;
-
-                    if (checkedIds.isEmpty()) {
-                        return;
-                    }
-
-                    View selectedView =
-                            group.findViewById(checkedIds.get(0));
-
-                    if (selectedView != null
-                            && selectedView.getTag() instanceof CategoryEnum) {
-
-                        selectedCategory =
-                                (CategoryEnum) selectedView.getTag();
-                    }
+        chipGroupCategories.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            selectedCategory = null;
+            if (!checkedIds.isEmpty()) {
+                View selectedView = group.findViewById(checkedIds.get(0));
+                if (selectedView != null && selectedView.getTag() instanceof CategoryEnum) {
+                    selectedCategory = (CategoryEnum) selectedView.getTag();
                 }
-        );
+            }
+            if (!suppressCategorySearch) searchFestivals();
+        });
     }
 
     private Chip createChip(String text) {
@@ -281,6 +287,12 @@ public class SearchFragment extends Fragment {
     private void setupSearchEvents() {
 
         btnSearch.setOnClickListener(v -> searchFestivals());
+        btnDateRange.setOnClickListener(v -> showDateRangePicker());
+        btnClearFilters.setOnClickListener(v -> clearFilters());
+        btnShowAllFestivals.setOnClickListener(v -> {
+            showAllFestivals = !showAllFestivals;
+            renderFestivalResults();
+        });
 
         edtSearchKeyword.setOnEditorActionListener(
                 (textView, actionId, event) -> {
@@ -293,6 +305,57 @@ public class SearchFragment extends Fragment {
                     return false;
                 }
         );
+    }
+
+    private void showDateRangePicker() {
+        MaterialDatePicker<Pair<Long, Long>> picker = MaterialDatePicker.Builder.dateRangePicker()
+                .setTitleText("Chọn khoảng thời gian")
+                .build();
+        picker.addOnPositiveButtonClickListener(selection -> {
+            if (selection.first == null || selection.second == null) return;
+            selectedStartDate = localDateBoundary(selection.first, false);
+            selectedEndDate = localDateBoundary(selection.second, true);
+            SimpleDateFormat format = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+            btnDateRange.setText(format.format(new Date(selectedStartDate)) + " - "
+                    + format.format(new Date(selectedEndDate)));
+            searchFestivals();
+        });
+        picker.show(getParentFragmentManager(), "festival_date_range");
+    }
+
+    private long localDateBoundary(long utcDate, boolean endOfDay) {
+        Calendar utcCalendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        utcCalendar.setTimeInMillis(utcDate);
+        Calendar localCalendar = Calendar.getInstance();
+        localCalendar.clear();
+        localCalendar.set(utcCalendar.get(Calendar.YEAR), utcCalendar.get(Calendar.MONTH),
+                utcCalendar.get(Calendar.DAY_OF_MONTH), endOfDay ? 23 : 0,
+                endOfDay ? 59 : 0, endOfDay ? 59 : 0);
+        if (endOfDay) localCalendar.set(Calendar.MILLISECOND, 999);
+        return localCalendar.getTimeInMillis();
+    }
+
+    private void clearFilters() {
+        activeSearchRequest++;
+        edtSearchProvince.setText("");
+        edtSearchKeyword.setText("");
+        selectedStartDate = 0L;
+        selectedEndDate = Long.MAX_VALUE;
+        btnDateRange.setText("Khoảng thời gian");
+        suppressCategorySearch = true;
+        if (chipGroupCategories.getChildCount() > 0) {
+            ((Chip) chipGroupCategories.getChildAt(0)).setChecked(true);
+        }
+        suppressCategorySearch = false;
+        // Reset the category without launching a search while returning home.
+        currentFestivalResults.clear();
+        showAllFestivals = false;
+        tvSearchEmpty.setText("Không tìm thấy lễ hội phù hợp.");
+        renderFestivalResults();
+        tvSearchSummary.setText("");
+        tvSearchEmpty.setVisibility(View.GONE);
+        layoutSearchResults.setVisibility(View.GONE);
+        layoutSearchHome.setVisibility(View.VISIBLE);
     }
 
     // ------------------------------------------------
@@ -338,8 +401,6 @@ public class SearchFragment extends Fragment {
                     }
                 }
         );
-
-        loadFeaturedNews();
     }
 
     // ------------------------------------------------
@@ -383,44 +444,20 @@ public class SearchFragment extends Fragment {
         activityAdapter.setData(activityItems);
     }
 
-    // ------------------------------------------------
-    // 8. Lấy tin tức nổi bật
-    // ------------------------------------------------
+    private void renderFestivalResults() {
+        int visibleCount = showAllFestivals
+                ? currentFestivalResults.size()
+                : Math.min(SEARCH_PREVIEW_COUNT, currentFestivalResults.size());
+        festivalAdapter.setData(new ArrayList<>(currentFestivalResults.subList(0, visibleCount)));
+        tvSearchEmpty.setVisibility(currentFestivalResults.isEmpty() ? View.VISIBLE : View.GONE);
+        btnShowAllFestivals.setVisibility(
+                currentFestivalResults.size() > SEARCH_PREVIEW_COUNT ? View.VISIBLE : View.GONE);
+        btnShowAllFestivals.setText(showAllFestivals ? "Thu gọn" : "Xem tất cả");
+    }
 
-    private void loadFeaturedNews() {
-
-        newsService.getApprovedNews(new Callback<List<News>>() {
-
-            @Override
-            public void onSuccess(List<News> newsList) {
-
-                if (!isAdded()) return;
-
-                List<News> featuredNews = new ArrayList<>();
-
-                if (newsList != null) {
-
-                    int limit = Math.min(
-                            FEATURED_LIMIT,
-                            newsList.size()
-                    );
-
-                    featuredNews.addAll(
-                            newsList.subList(0, limit)
-                    );
-                }
-
-                newsAdapter.setData(featuredNews);
-            }
-
-            @Override
-            public void onError(Exception e) {
-
-                if (!isAdded()) return;
-
-                newsAdapter.setData(new ArrayList<>());
-            }
-        });
+    private void updateSearchSummary() {
+        tvSearchSummary.setText("Tìm thấy " + currentFestivalResults.size()
+                + " lễ hội phù hợp.");
     }
 
     // ------------------------------------------------
@@ -428,19 +465,24 @@ public class SearchFragment extends Fragment {
     // ------------------------------------------------
 
     private void searchFestivals() {
+        int requestId = ++activeSearchRequest;
 
         String keyword = edtSearchKeyword.getText()
                 .toString()
                 .trim();
+        String province = edtSearchProvince.getText().toString().trim();
 
         // Chuyển từ nội dung mặc định sang kết quả
         layoutSearchHome.setVisibility(View.GONE);
         layoutSearchResults.setVisibility(View.VISIBLE);
 
         progressSearch.setVisibility(View.VISIBLE);
+        currentFestivalResults.clear();
+        showAllFestivals = false;
+        tvSearchEmpty.setText("Không tìm thấy lễ hội phù hợp.");
+        renderFestivalResults();
         tvSearchEmpty.setVisibility(View.GONE);
-
-        festivalAdapter.setData(new ArrayList<>());
+        tvSearchSummary.setText("Đang tìm kiếm...");
 
         tvSearchResultTitle.setText(
                 keyword.isEmpty()
@@ -460,6 +502,11 @@ public class SearchFragment extends Fragment {
             builder.setCategory(selectedCategory);
         }
 
+        if (!province.isEmpty()) {
+            builder.setProvince(province);
+        }
+        builder.setDateRange(selectedStartDate, selectedEndDate);
+
         FilterCriteria criteria = builder.build();
 
         // Gọi Service để tìm kiếm
@@ -470,34 +517,18 @@ public class SearchFragment extends Fragment {
                     @Override
                     public void onSuccess(List<Festival> festivals) {
 
-                        if (!isAdded()) return;
+                        if (!isAdded() || requestId != activeSearchRequest) return;
 
                         progressSearch.setVisibility(View.GONE);
-
-                        if (festivals == null || festivals.isEmpty()) {
-
-                            festivalAdapter.setData(
-                                    new ArrayList<>()
-                            );
-
-                            tvSearchEmpty.setText(
-                                    "Không tìm thấy lễ hội phù hợp."
-                            );
-
-                            tvSearchEmpty.setVisibility(View.VISIBLE);
-
-                        } else {
-
-                            festivalAdapter.setData(festivals);
-
-                            tvSearchEmpty.setVisibility(View.GONE);
-                        }
+                        if (festivals != null) currentFestivalResults.addAll(festivals);
+                        renderFestivalResults();
+                        updateSearchSummary();
                     }
 
                     @Override
                     public void onError(Exception e) {
 
-                        if (!isAdded()) return;
+                        if (!isAdded() || requestId != activeSearchRequest) return;
 
                         progressSearch.setVisibility(View.GONE);
 
@@ -512,8 +543,11 @@ public class SearchFragment extends Fragment {
                                 "Lỗi: " + e.getMessage(),
                                 Toast.LENGTH_SHORT
                         ).show();
+                        currentFestivalResults.clear();
+                        renderFestivalResults();
                     }
                 }
         );
+
     }
 }

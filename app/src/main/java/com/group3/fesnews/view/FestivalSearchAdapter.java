@@ -1,12 +1,16 @@
+package com.group3.fesnews.view;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.ImageLoader;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.Location;
 import com.group3.fesnews.model.Address;
@@ -17,7 +21,15 @@ import java.util.List;
 public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAdapter.FestivalViewHolder> {
 
     private final List<Festival> festivals = new ArrayList<>();
+    public interface OnFestivalClickListener {
+        void onFestivalClick(Festival festival);
+    }
 
+    private OnFestivalClickListener clickListener;
+
+    public void setOnFestivalClickListener(OnFestivalClickListener l) {
+        this.clickListener = l;
+    }
     public void setData(List<Festival> data) {
         festivals.clear();
 
@@ -45,6 +57,8 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
 
         Festival festival = festivals.get(position);
 
+        holder.ivImage.setContentDescription(festival.getName());
+        ImageLoader.load(festival.getImageUrl(), holder.ivImage, android.R.drawable.ic_menu_gallery);
         holder.tvName.setText(festival.getName());
 
         if (festival.getCat() != null) {
@@ -62,6 +76,9 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
                         ? ""
                         : festival.getDescription()
         );
+        holder.itemView.setOnClickListener(v -> {
+            if (clickListener != null) clickListener.onFestivalClick(festival);
+        });
     }
 
     private String getProvince(Festival festival) {
@@ -91,6 +108,7 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
         TextView tvCategory;
         TextView tvLocation;
         TextView tvDescription;
+        ImageView ivImage;
 
         public FestivalViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -99,6 +117,7 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
             tvCategory = itemView.findViewById(R.id.tv_festival_category);
             tvLocation = itemView.findViewById(R.id.tv_festival_location);
             tvDescription = itemView.findViewById(R.id.tv_festival_description);
+            ivImage = itemView.findViewById(R.id.iv_festival_image);
         }
     }
 

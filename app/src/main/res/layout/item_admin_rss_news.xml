@@ -15,57 +15,97 @@
             android:orientation="vertical"
             android:padding="14dp">
 
+        <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+            <TextView
+                    android:id="@+id/tv_rss_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/purple_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+            <TextView
+                    android:id="@+id/tv_rss_meta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+        </LinearLayout>
+
         <TextView
                 android:id="@+id/tv_rss_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="3"
                 android:text="@string/news_header"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
-        <TextView
-                android:id="@+id/tv_rss_meta"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/source"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:orientation="horizontal"
-                android:weightSum="2">
+                android:weightSum="3">
 
             <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_approve_news"
+                    android:id="@+id/btn_news_primary"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
                     android:backgroundTint="@color/purple_primary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/approve"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
-                    android:textSize="13sp"
-                    app:cornerRadius="10dp" />
+                    android:textSize="12sp"
+                    app:cornerRadius="9dp" />
 
             <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_reject_news"
+                    android:id="@+id/btn_news_secondary"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="38dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
                     android:text="@string/deny"
                     android:textAllCaps="false"
                     android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    app:cornerRadius="10dp"
+                    android:textSize="12sp"
+                    app:cornerRadius="9dp"
                     app:strokeColor="@color/purple_border" />
+
+            <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_news_delete"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="@string/delete"
+                    android:textAllCaps="false"
+                    android:textColor="@color/red_danger"
+                    android:textSize="12sp"
+                    app:cornerRadius="9dp"
+                    app:strokeColor="@color/red_danger" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

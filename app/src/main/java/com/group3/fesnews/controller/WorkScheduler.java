@@ -1,3 +1,5 @@
+package com.group3.fesnews.controller;
+
 import android.content.Context;
 
 import androidx.work.Data;
@@ -19,7 +21,7 @@ public class WorkScheduler {
     }
 
     // 1. Lên lịch nhắc lễ hội
-    public void scheduleReminder(
+    public boolean scheduleReminder(
             String accountId,
             String festivalId,
             String festivalName,
@@ -50,7 +52,7 @@ public class WorkScheduler {
 
         // Không lên lịch nếu thời điểm nhắc đã qua
         if (delay <= 0) {
-            return;
+            return false;
         }
 
         // Dữ liệu truyền vào Worker
@@ -81,17 +83,18 @@ public class WorkScheduler {
                 ExistingWorkPolicy.KEEP,
                 request
         );
+        return true;
     }
 
     // 2. Đặt lịch nhắc trước cả 2 ngày và 1 ngày
-    public void scheduleAllReminders(
+    public boolean scheduleAllReminders(
             String accountId,
             String festivalId,
             String festivalName,
             long festivalStartDate
     ) {
 
-        scheduleReminder(
+        boolean twoDayReminder = scheduleReminder(
                 accountId,
                 festivalId,
                 festivalName,
@@ -99,13 +102,14 @@ public class WorkScheduler {
                 2
         );
 
-        scheduleReminder(
+        boolean oneDayReminder = scheduleReminder(
                 accountId,
                 festivalId,
                 festivalName,
                 festivalStartDate,
                 1
         );
+        return twoDayReminder || oneDayReminder;
     }
 
     // 3. Hủy lịch nhắc của một lễ hội
@@ -124,11 +128,7 @@ public class WorkScheduler {
         }
     }
 
-    // 4. Hủy tất cả lịch nhắc của tài khoản
     public void cancelAllReminders(String accountId) {
-
-        workManager.cancelAllWorkByTag(
-                "account_" + accountId
-        );
+        workManager.cancelAllWorkByTag("account_" + accountId);
     }
 }

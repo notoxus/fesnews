@@ -48,18 +48,10 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
-    // Realtime Database
-    implementation(libs.firebase.database)
-
 
     // Room components (AndroidX)
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)
-    androidTestImplementation(libs.room.testing)
-
-    // Lifecycle components
-    implementation(libs.lifecycle.viewmodel)
-    implementation(libs.lifecycle.livedata)
 
     // For login dialog
     implementation(libs.credentials)
@@ -67,6 +59,5 @@ dependencies {
     implementation(libs.googleid)
 
     //  WorkManager
-    implementation(androidx.work:work-runtime:2.10.1)
-    implementation(androidx.room:room-runtime:2.7.0)
+    implementation(libs.work.runtime)
 }

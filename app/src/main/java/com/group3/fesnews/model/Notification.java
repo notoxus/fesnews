@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey;
 
 @Entity(tableName = "notifications")
 public class Notification {
+ @NonNull
  @PrimaryKey
     private String id;
 

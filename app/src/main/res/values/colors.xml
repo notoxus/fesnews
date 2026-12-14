@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="white">#FFFFFF</color>
-    <color name="black">#000000</color>
     <color name="bg_surface">#F8F7FC</color>
     <color name="purple_primary">#6D28D9</color>
     <color name="purple_dark">#5B21B6</color>
@@ -11,6 +10,6 @@
     <color name="text_secondary">#6B7280</color>
     <color name="text_secondary_dark">#9CA3AF</color>
     <color name="red_danger">#DC2626</color>
+    <color name="amber_warning">#D97706</color>
     <color name="divider_gray">#ECEAF4</color>
-    <color name="green_success">#2E7D32</color>
 </resources>

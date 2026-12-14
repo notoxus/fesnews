@@ -32,10 +32,6 @@ public class AccountService {
                 .getSharedPreferences("user_profiles", Context.MODE_PRIVATE);
     }
 
-    public void restoreSession() {
-        restoreSession(null);
-    }
-
     public void restoreSession(Callback<Account> callback) {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {

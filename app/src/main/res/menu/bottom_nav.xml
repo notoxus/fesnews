@@ -14,7 +14,7 @@
             android:title="Sự kiện" />
     <item
             android:id="@+id/profile"
-            android:icon="@drawable/baseline_account_circle_24"
+            android:icon="@drawable/ic_nav_profile"
             android:title="Cá nhân" />
     <item
             android:id="@+id/admin"

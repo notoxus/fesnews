@@ -7,9 +7,10 @@ import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class FirebaseFesRepo implements FestivalRepository {
@@ -32,6 +33,17 @@ public class FirebaseFesRepo implements FestivalRepository {
                                 results.add(fes);
                             }
                         }
+                    }
+                    if (crit != null && crit.getKeyword() != null
+                            && !crit.getKeyword().trim().isEmpty()) {
+                        Collections.sort(results, new Comparator<Festival>() {
+                            @Override
+                            public int compare(Festival left, Festival right) {
+                                return Integer.compare(
+                                        crit.relevanceScore(right),
+                                        crit.relevanceScore(left));
+                            }
+                        });
                     }
                     callback.onSuccess(results);
                 })
@@ -137,28 +149,7 @@ public class FirebaseFesRepo implements FestivalRepository {
     }
 
     private boolean matchesCriteria(Festival fes, FilterCriteria crit) {
-        if (crit == null) return true;
-        if (crit.getCategory() != null && fes.getCat() != crit.getCategory()) {
-            return false;
-        }
-        if (crit.getProvince() != null && !crit.getProvince().trim().isEmpty()) {
-            String prov = (fes.getLocation() != null && fes.getLocation().getAddress() != null)
-                    ? fes.getLocation().getAddress().getProvince() : "";
-            if (prov == null || !prov.toLowerCase(Locale.ROOT).contains(crit.getProvince().toLowerCase(Locale.ROOT))) {
-                return false;
-            }
-        }
-        if (crit.getKeyword() != null && !crit.getKeyword().trim().isEmpty()) {
-            String kw = crit.getKeyword().toLowerCase(Locale.ROOT).trim();
-            String name = fes.getName() != null ? fes.getName().toLowerCase(Locale.ROOT) : "";
-            String desc = fes.getDescription() != null ? fes.getDescription().toLowerCase(Locale.ROOT) : "";
-            String prov = (fes.getLocation() != null && fes.getLocation().getAddress() != null && fes.getLocation().getAddress().getProvince() != null)
-                    ? fes.getLocation().getAddress().getProvince().toLowerCase(Locale.ROOT) : "";
-            if (!name.contains(kw) && !desc.contains(kw) && !prov.contains(kw)) {
-                return false;
-            }
-        }
-        return true;
+        return crit == null || crit.matches(fes);
     }
 
 }

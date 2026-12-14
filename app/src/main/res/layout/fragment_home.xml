@@ -99,14 +99,29 @@
                     android:src="@drawable/baseline_search_24"
                     app:tint="@color/text_primary" />
 
-            <ImageButton
-                    android:id="@+id/btn_home_notification"
+            <FrameLayout
                     android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/notification"
-                    android:src="@drawable/baseline_notifications_24"
-                    app:tint="@color/text_primary" />
+                    android:layout_height="40dp">
+
+                <ImageButton
+                        android:id="@+id/btn_home_notification"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/notification"
+                        android:src="@drawable/baseline_notifications_24"
+                        app:tint="@color/text_primary" />
+
+                <View
+                        android:id="@+id/view_home_notif_unread"
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="7dp"
+                        android:layout_marginEnd="7dp"
+                        android:background="@drawable/bg_badge_dot"
+                        android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- Category Chips -->
@@ -171,6 +186,35 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false"
+                android:paddingHorizontal="20dp" />
+
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/latest_news"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        <TextView
+                android:id="@+id/tv_home_news_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="8dp"
+                android:text="Chưa có thông tin mới."
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_home_approved_news"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
                 android:paddingHorizontal="20dp" />
 
     </LinearLayout>

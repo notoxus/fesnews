@@ -6,10 +6,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.ImageLoader;
 import com.group3.fesnews.model.Festival;
 
 import java.text.SimpleDateFormat;
@@ -48,9 +49,9 @@ public class RecommendedFestivalAdapter extends RecyclerView.Adapter<Recommended
         String province = (fes.getLocation() != null && fes.getLocation().getAddress() != null)
                 ? fes.getLocation().getAddress().getProvince() : "Việt Nam";
         holder.tvLocation.setText("📍 " + province);
-        holder.tvDate.setText(shortDate.format(new Date(fes.getStartDate())) + " - " + fullDate.format(new Date(fes.getEndDate())));
+        holder.tvDate.setText(shortDate.format(new Date(fes.getStartDate()))
+                + " - " + fullDate.format(new Date(fes.getEndDate())));
         ImageLoader.load(fes.getImageUrl(), holder.ivBanner, android.R.drawable.ic_menu_gallery);
-
         holder.itemView.setOnClickListener(v -> listener.onFestivalClick(fes));
     }
 

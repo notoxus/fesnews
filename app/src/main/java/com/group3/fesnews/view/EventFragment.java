@@ -1,7 +1,10 @@
 package com.group3.fesnews.view;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,6 +14,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -22,6 +28,7 @@ import com.group3.fesnews.controller.InvitationService;
 import com.group3.fesnews.controller.NotificationService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
+import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.Festival;
@@ -39,9 +46,20 @@ public class EventFragment extends Fragment {
     private LinearLayout layoutInvitations;
     private TextView tvInvitationsEmpty, tvBookmarksEmpty;
     private RecyclerView rvBookmarked;
+    private Invitation pendingReminderInvitation;
+    private Account pendingReminderAccount;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && isAdded() && pendingReminderInvitation != null && pendingReminderAccount != null) {
+                    scheduleInvitationReminder(pendingReminderInvitation, pendingReminderAccount);
+                }
+                pendingReminderInvitation = null;
+                pendingReminderAccount = null;
+            });
 
     private final InvitationService invitationService = new InvitationService();
-    private final BookmarkService bookmarkService = new BookmarkService();
+    private final BookmarkService bookmarkService = DatabaseClient.getBookmarkService();
     private final NotificationService notificationService = new NotificationService();
     private final FesService fesService = new FesService(new FirebaseFesRepo());
 
@@ -146,8 +164,8 @@ public class EventFragment extends Fragment {
                     if (!bookmarkService.isBookmarked(user.getUid(), inv.getFesId())) {
                         bookmarkService.toggleBookmark(requireContext(), user.getUid(), inv.getFesId());
                     }
-                    if (!notificationService.isJoined(user.getUid(), inv.getFesId())) {
-                        notificationService.toggleEventReminder(requireContext(), user.getUid(), inv.getFesId(), inv.getFesName());
+                    if (!notificationService.isJoined(requireContext(), user.getUid(), inv.getFesId())) {
+                        requestInvitationReminder(inv, user);
                     }
                 }
                 refresh();
@@ -161,7 +179,33 @@ public class EventFragment extends Fragment {
         });
     }
 
+    private void requestInvitationReminder(Invitation invitation, Account user) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingReminderInvitation = invitation;
+            pendingReminderAccount = user;
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        scheduleInvitationReminder(invitation, user);
+    }
+
+    private void scheduleInvitationReminder(Invitation invitation, Account user) {
+        if (!notificationService.isJoined(requireContext(), user.getUid(), invitation.getFesId())) {
+            notificationService.toggleEventReminder(requireContext(), user.getUid(), invitation.getFesId(),
+                    invitation.getFesName(), invitation.getStartDate());
+        }
+    }
+
     private void loadBookmarks(Account user) {
+        bookmarkService.whenCacheReady(() -> {
+            if (!isAdded()) return;
+            loadBookmarksAfterCacheReady(user);
+        });
+    }
+
+    private void loadBookmarksAfterCacheReady(Account user) {
         List<String> ids = bookmarkService.getBookmarkedFesIds(user.getUid());
         if (ids.isEmpty()) {
             rvBookmarked.setAdapter(null);

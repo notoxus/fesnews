@@ -1,3 +1,5 @@
+package com.group3.fesnews.controller;
+
 import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -10,6 +12,8 @@ import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import com.group3.fesnews.R;
+import com.group3.fesnews.view.FestivalDetailActivity;
 
 public class NotificationHelper {
     private static final String CHANNEL_ID = "festival_reminder";
@@ -67,7 +71,7 @@ public class NotificationHelper {
                 FestivalDetailActivity.class
         );
 
-        intent.putExtra("festivalId", festivalId);
+        intent.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, festivalId);
 
         intent.setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK |

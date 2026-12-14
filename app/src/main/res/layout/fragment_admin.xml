@@ -179,82 +179,171 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- Primary Add Festival Button -->
-        <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_add_new_festival"
+        <!-- Dropdown chọn mục quản lý -->
+        <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layout_admin_section"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:backgroundTint="@color/purple_primary"
-                android:text="@string/add_new_fes"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="12dp" />
+                android:hint="@string/admin_manage_hint"
+                app:boxStrokeColor="@color/purple_primary">
 
-        <!-- Admin Tabs -->
-        <com.google.android.material.tabs.TabLayout
-                android:id="@+id/tab_admin_sections"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@android:color/transparent"
-                app:tabIndicatorColor="@color/purple_primary"
-                app:tabMode="scrollable"
-                app:tabSelectedTextColor="@color/purple_primary"
-                app:tabTextColor="@color/text_secondary" />
-
-        <!-- Tab 1: RSS Approval List -->
-        <LinearLayout
-                android:id="@+id/section_admin_rss"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical">
-
-            <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="@string/waiting_list_header"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rv_pending_rss_news"
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/edt_admin_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:inputType="none"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Section 1: Quản lý tin tức -->
+        <LinearLayout
+                android:id="@+id/section_admin_news"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical">
+
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/manage_news"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                <TextView
+                        android:id="@+id/tv_admin_news_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_news_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:chipSpacingHorizontal="8dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_news_pending"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="@string/news_pending" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_news_approved"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/news_approved" />
+
+                <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_news_rejected"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/news_rejected" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <TextView
+                    android:id="@+id/tv_admin_news_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="20dp"
+                    android:text="@string/no_news"
+                    android:textColor="@color/text_secondary"
+                    android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_admin_news"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:nestedScrollingEnabled="false" />
         </LinearLayout>
 
-        <!-- Tab 2: Festival Management List -->
+        <!-- Section 2: Quản lý lễ hội -->
         <LinearLayout
                 android:id="@+id/section_admin_festivals"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="@string/new_update"
+                    android:text="@string/manage_festivals"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
+
+            <EditText
+                    android:id="@+id/edt_admin_festival_search"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_et_outline"
+                    android:hint="@string/search_festival_admin"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:paddingHorizontal="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary_dark"
+                    android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_add_new_festival"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/purple_primary"
+                    android:text="@string/add_new_fes"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp" />
+
+            <TextView
+                    android:id="@+id/tv_admin_festivals_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:padding="20dp"
+                    android:text="@string/no_festivals"
+                    android:textColor="@color/text_secondary"
+                    android:visibility="gone" />
 
             <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rv_admin_festivals"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:nestedScrollingEnabled="false" />
         </LinearLayout>
 
-        <!-- Tab 3: Analytics Summary -->
+        <!-- Section 3: Analytics Summary -->
         <com.google.android.material.card.MaterialCardView
                 android:id="@+id/section_admin_stats"
                 android:layout_width="match_parent"

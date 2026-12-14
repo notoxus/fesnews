@@ -7,8 +7,8 @@
 -	Tìm kiếm thông minh: Cho phép tra cứu nhanh theo từ khóa tên lễ hội hoặc theo tên tỉnh/thành phố.
 -	Bộ lọc đa điều kiện: Lọc danh sách sự kiện theo địa phương, danh mục và theo khoảng thời gian tùy chọn (có kiểm tra ràng buộc logic: ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc)
 -	Phân loại danh mục (Categories): Chia các sự kiện thành các thẻ (Tab) rõ ràng trên màn hình chính để người dùng dễ lướt: Lễ hội truyền thống, Âm nhạc & Giải trí, Triển lãm nghệ thuật, Lễ hội ẩm thực...
--	Đọc tin tức & Sự kiện liên quan: Cho phép người dùng đọc các bài báo tổng hợp liên quan trực tiếp đến lễ hội đang xem (mở trang báo gốc ngay trong ứng dụng) và xem gợi ý các lễ hội liên quan cùng chủ đề hoặc địa phương.
--	Tích hợp bản đồ & Chỉ đường (Google Maps API): Gắn tọa độ địa điểm tổ chức vào từng lễ hội. Người dùng bấm nút "Chỉ đường" sẽ mở ngay bản đồ điều hướng từ vị trí hiện tại tới nơi diễn ra sự kiện
+-	Đọc tin tức & Sự kiện liên quan: Tin tức đã duyệt hiển thị dưới dạng thẻ link ở trang chủ và trong kết quả tìm kiếm; bài báo gắn với lễ hội hiển thị ngay trong trang chi tiết lễ hội (mở trang báo gốc trong ứng dụng). Trang chủ cũng gợi ý các lễ hội liên quan cùng chủ đề hoặc địa phương.
+-	Tích hợp bản đồ & Chỉ đường: Gắn tọa độ địa điểm tổ chức vào từng lễ hội. Trang chi tiết hiển thị thẻ vị trí; chạm thẻ hoặc bấm "Chỉ đường" sẽ mở địa điểm trên Google Maps.
 -	Chia sẻ sự kiện: Nút chia sẻ nhanh thông tin lễ hội qua Zalo, Facebook, Messenger cho bạn bè cùng đi
 
 **Chế độ người dùng:**
@@ -20,6 +20,7 @@
 **Chế độ quản trị:**
 -	Quản lý dữ liệu lễ hội: Cho phép tài khoản Admin thêm/sửa/xóa lễ hội trực tiếp trên app (dùng Firebase), thay vì phải nhập dữ liệu cứng (hardcode)
 -	Kiểm duyệt tin tức tự động (RSS News Moderation): Thu thập bài viết từ các nguồn cấp dữ liệu báo chí (RSS), cho phép Admin lọc, gắn thẻ lễ hội liên quan và phê duyệt nội dung trước khi hiển thị cho người dùng
+
 
 ``Sơ đồ kiến trúc tổng thể``
 

@@ -30,6 +30,7 @@ public class FeaturedFestivalAdapter extends RecyclerView.Adapter<FeaturedFestiv
         this.items = items;
         this.bookmarkService = bookmarkService;
         this.listener = listener;
+        this.bookmarkService.whenCacheReady(this::notifyDataSetChanged);
     }
 
     @NonNull

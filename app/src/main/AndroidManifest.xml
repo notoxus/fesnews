@@ -32,15 +32,13 @@
                 android:windowSoftInputMode="adjustResize" />
 
         <activity
-                android:name=".view.RegisterActivity"
-                android:exported="false"
-                android:windowSoftInputMode="adjustResize" />
-
-        <activity
                 android:name=".view.FestivalDetailActivity" />
 
         <activity
                 android:name=".view.NewsWebViewActivity" />
+
+        <activity
+                android:name=".view.NotificationsActivity" />
 
         <activity
                 android:name=".view.SelectTopicActivity" />

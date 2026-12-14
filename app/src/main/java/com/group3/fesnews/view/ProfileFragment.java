@@ -102,6 +102,9 @@ public class ProfileFragment extends Fragment {
             loadSelectedTopics(user);
             ImageLoader.load(user.getAvatarUrl(), imgAvatar, R.drawable.baseline_account_circle_24);
         }
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).updateProfileTabIcon();
+        }
     }
 
     @Override

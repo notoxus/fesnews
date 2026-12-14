@@ -2,6 +2,8 @@ package com.group3.fesnews.db;
 
 import androidx.room.Database;
 import androidx.room.RoomDatabase;
+import com.group3.fesnews.model.Bookmark;
+import com.group3.fesnews.model.Notification;
 
 @Database(
     entities = {

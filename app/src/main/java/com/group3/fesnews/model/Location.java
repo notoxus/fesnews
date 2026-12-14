@@ -21,9 +21,6 @@ public class Location {
     public double getLongitude() { return longitude; }
     public void setLongitude(double longitude) { this.longitude = longitude; }
 
-    public double getLongtitude() { return longitude; }
-    public void setLongtitude(double longtitude) { this.longitude = longtitude; }
-
     public String getGgPlace() { return ggPlace; }
     public void setGgPlace(String ggPlace) { this.ggPlace = ggPlace; }
 

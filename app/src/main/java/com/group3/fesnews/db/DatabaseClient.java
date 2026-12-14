@@ -1,7 +1,8 @@
+package com.group3.fesnews.db;
+
 import android.content.Context;
 import androidx.room.Room;
-import com.group3.fesnews.db.AppDatabase;
-import com.group3.fesnews.controller.BookmarkService;   
+import com.group3.fesnews.controller.BookmarkService;
 
 public class DatabaseClient {
 
