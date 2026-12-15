@@ -2,8 +2,6 @@ package com.group3.fesnews.controller;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
 import android.widget.Toast;
 import androidx.core.app.NotificationManagerCompat;
 import com.group3.fesnews.db.Callback;
@@ -21,7 +19,6 @@ public class NotificationService {
     private static final String PREFS_NAME = "festival_reminders";
     private final NotificationDao notificationDao;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public NotificationService() {
         notificationDao = DatabaseClient.getDatabase().notificationDao();
@@ -36,9 +33,9 @@ public class NotificationService {
                         UUID.randomUUID().toString(), accountId, festivalId,
                         title, message, scheduledAt, false, false);
                 long rowId = notificationDao.insertIfAbsent(notification);
-                AsyncHelper.deliver(mainHandler, callback, rowId != -1, null);
+                AsyncHelper.deliver(callback, rowId != -1, null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
+                AsyncHelper.deliver(callback, false, e);
             }
         });
     }
@@ -46,9 +43,9 @@ public class NotificationService {
     public void getNotifications(String accountId, Callback<List<Notification>> callback) {
         executor.execute(() -> {
             try {
-                AsyncHelper.deliver(mainHandler, callback, notificationDao.getByAccount(accountId), null);
+                AsyncHelper.deliver(callback, notificationDao.getByAccount(accountId), null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, null, e);
+                AsyncHelper.deliver(callback, null, e);
             }
         });
     }
@@ -67,9 +64,9 @@ public class NotificationService {
             try {
                 if (markRead) notificationDao.updateStatus(notificationId);
                 else notificationDao.markAsSent(notificationId);
-                AsyncHelper.deliver(mainHandler, callback, true, null);
+                AsyncHelper.deliver(callback, true, null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
+                AsyncHelper.deliver(callback, false, e);
             }
         });
     }
@@ -78,9 +75,9 @@ public class NotificationService {
         executor.execute(() -> {
             try {
                 notificationDao.delete(notificationId);
-                AsyncHelper.deliver(mainHandler, callback, true, null);
+                AsyncHelper.deliver(callback, true, null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
+                AsyncHelper.deliver(callback, false, e);
             }
         });
     }

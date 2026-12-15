@@ -45,7 +45,6 @@ import com.group3.fesnews.util.TextHelper;
 import com.group3.fesnews.util.UiHelper;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -84,6 +83,11 @@ public class AdminFragment extends Fragment {
         tvStatTotal = view.findViewById(R.id.tv_stat_total_festivals);
         tvStatPending = view.findViewById(R.id.tv_stat_pending_news);
         tvStatLikes = view.findViewById(R.id.tv_stat_total_likes);
+        bookmarkService.whenCacheReady(() -> {
+            if (isAdded() && tvStatLikes != null) {
+                tvStatLikes.setText(String.valueOf(bookmarkService.getTotalBookmarks()));
+            }
+        });
         tvAnalytics = view.findViewById(R.id.tv_admin_analytics_summary);
         tvNewsEmpty = view.findViewById(R.id.tv_admin_news_empty);
         tvNewsCount = view.findViewById(R.id.tv_admin_news_count);
@@ -587,16 +591,15 @@ public class AdminFragment extends Fragment {
     }
 
     private void pickDate(long[] holder, EditText target, boolean endOfDay) {
-        Calendar cal = Calendar.getInstance();
-        if (holder[0] > 0) cal.setTimeInMillis(holder[0]);
+        long initialDate = holder[0] > 0 ? holder[0] : System.currentTimeMillis();
         new DatePickerDialog(requireContext(), (view, y, m, d) -> {
-            Calendar c = Calendar.getInstance();
-            if (endOfDay) c.set(y, m, d, 23, 59, 59);
-            else c.set(y, m, d, 0, 0, 0);
-            c.set(Calendar.MILLISECOND, 0);
-            holder[0] = c.getTimeInMillis();
+            long selectedDay = DateTimeHelper.withDate(initialDate, y, m, d);
+            holder[0] = endOfDay
+                    ? DateTimeHelper.endOfDay(selectedDay)
+                    : DateTimeHelper.startOfDay(selectedDay);
             target.setText(DateTimeHelper.formatDate(holder[0]));
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+        }, DateTimeHelper.yearOf(initialDate), DateTimeHelper.monthIndexOf(initialDate),
+                DateTimeHelper.dayOfMonth(initialDate)).show();
     }
 
     private double parseDouble(String s) {
@@ -685,12 +688,8 @@ public class AdminFragment extends Fragment {
         try {
             int day = Integer.parseInt(parts[0]);
             int month = Integer.parseInt(parts[1]);
-            Calendar cal = Calendar.getInstance();
-            cal.setTimeInMillis(fallbackDay);
-            int year = parts.length > 2 ? Integer.parseInt(parts[2]) : cal.get(Calendar.YEAR);
-            cal.set(year, month - 1, day, 0, 0, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            return cal.getTimeInMillis();
+            int year = parts.length > 2 ? Integer.parseInt(parts[2]) : DateTimeHelper.yearOf(fallbackDay);
+            return DateTimeHelper.withDate(fallbackDay, year, month - 1, day);
         } catch (Exception e) {
             return fallbackDay;
         }
@@ -712,13 +711,7 @@ public class AdminFragment extends Fragment {
             int hour = Integer.parseInt(parts[0]);
             int minute = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
             if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return -1;
-            Calendar cal = Calendar.getInstance();
-            cal.setTimeInMillis(dayStart);
-            cal.set(Calendar.HOUR_OF_DAY, hour);
-            cal.set(Calendar.MINUTE, minute);
-            cal.set(Calendar.SECOND, 0);
-            cal.set(Calendar.MILLISECOND, 0);
-            return cal.getTimeInMillis();
+            return DateTimeHelper.withTime(dayStart, hour, minute);
         } catch (Exception e) {
             return -1;
         }

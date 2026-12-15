@@ -2,7 +2,6 @@ package com.group3.fesnews.model;
 
 import com.group3.fesnews.util.DateTimeHelper;
 
-import java.util.Calendar;
 
 public class FesActivity {
     private String id;
@@ -49,12 +48,8 @@ public class FesActivity {
     /** Hoạt động diễn ra cả ngày: bắt đầu 00:00 và kết thúc hết ngày. */
     public boolean isAllDay() {
         if (startTime <= 0 || !DateTimeHelper.isSameDay(startTime, endTime)) return false;
-        Calendar start = Calendar.getInstance();
-        start.setTimeInMillis(startTime);
-        Calendar end = Calendar.getInstance();
-        end.setTimeInMillis(endTime);
-        return start.get(Calendar.HOUR_OF_DAY) == 0
-                && start.get(Calendar.MINUTE) == 0
-                && end.get(Calendar.HOUR_OF_DAY) >= 23;
+        return DateTimeHelper.hourOf(startTime) == 0
+                && DateTimeHelper.minuteOf(startTime) == 0
+                && DateTimeHelper.hourOf(endTime) >= 23;
     }
 }

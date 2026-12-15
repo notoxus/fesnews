@@ -3,8 +3,6 @@ package com.group3.fesnews.view;
 import android.app.AlertDialog;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.EditText;
@@ -31,6 +29,7 @@ import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.util.TextHelper;
+import com.group3.fesnews.util.AsyncHelper;
 import com.group3.fesnews.util.UiHelper;
 
 import java.util.List;
@@ -55,7 +54,6 @@ public class EditProfileActivity extends AppCompatActivity {
     private String pendingAvatarUrl = "";
     private boolean saving = false;
     private final ExecutorService imageExecutor = Executors.newSingleThreadExecutor();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onDeviceImagePicked);
@@ -122,14 +120,14 @@ public class EditProfileActivity extends AppCompatActivity {
         imageExecutor.execute(() -> {
             try {
                 String dataUri = ImageLoader.encodeAvatarFromUri(this, uri);
-                mainHandler.post(() -> {
+                AsyncHelper.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     setBusy(false);
                     updateAvatarPreview(dataUri);
                     Toast.makeText(this, "Đã chọn ảnh từ thiết bị. Nhấn Lưu để áp dụng.", Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
-                mainHandler.post(() -> {
+                AsyncHelper.post(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     setBusy(false);
                     Toast.makeText(this, "Không thể xử lý ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();

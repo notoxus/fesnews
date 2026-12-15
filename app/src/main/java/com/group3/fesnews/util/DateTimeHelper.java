@@ -72,6 +72,43 @@ public final class DateTimeHelper {
         return atDayBoundary(time, true);
     }
 
+    public static long withDate(long referenceMillis, int year, int monthIndex, int dayOfMonth) {
+        Calendar cal = calendarOf(referenceMillis);
+        cal.set(year, monthIndex, dayOfMonth, 0, 0, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    public static long withTime(long referenceMillis, int hour, int minute) {
+        Calendar cal = calendarOf(referenceMillis);
+        cal.set(Calendar.HOUR_OF_DAY, hour);
+        cal.set(Calendar.MINUTE, minute);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    public static int yearOf(long millis) {
+        return calendarOf(millis).get(Calendar.YEAR);
+    }
+
+    /** Returns the zero-based month index used by Calendar and DatePickerDialog. */
+    public static int monthIndexOf(long millis) {
+        return calendarOf(millis).get(Calendar.MONTH);
+    }
+
+    public static int dayOfMonth(long millis) {
+        return calendarOf(millis).get(Calendar.DAY_OF_MONTH);
+    }
+
+    public static int hourOf(long millis) {
+        return calendarOf(millis).get(Calendar.HOUR_OF_DAY);
+    }
+
+    public static int minuteOf(long millis) {
+        return calendarOf(millis).get(Calendar.MINUTE);
+    }
+
     private static long atDayBoundary(long time, boolean endOfDay) {
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(time);

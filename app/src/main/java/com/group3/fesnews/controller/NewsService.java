@@ -1,7 +1,5 @@
 package com.group3.fesnews.controller;
 
-import android.os.Handler;
-import android.os.Looper;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentReference;
@@ -48,7 +46,6 @@ public class NewsService {
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
     private final RssParser rssParser = new RssParser();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public void syncRssNews(Callback<List<News>> callback) {
         COORDINATOR.execute(() -> {
@@ -78,7 +75,7 @@ public class NewsService {
                     if (failedSources == RSS_SOURCES.size()) {
                         throw new Exception("Không thể kết nối tới các nguồn tin RSS.");
                     }
-                    mainHandler.post(() -> {
+                    AsyncHelper.post(() -> {
                         if (callback != null) callback.onSuccess(new ArrayList<>());
                     });
                     return;
@@ -108,11 +105,11 @@ public class NewsService {
                     Tasks.await(batch.commit());
                 }
 
-                mainHandler.post(() -> {
+                AsyncHelper.post(() -> {
                     if (callback != null) callback.onSuccess(added);
                 });
             } catch (Exception e) {
-                mainHandler.post(() -> {
+                AsyncHelper.post(() -> {
                     if (callback != null) callback.onError(e);
                 });
             }

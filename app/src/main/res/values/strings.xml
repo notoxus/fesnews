@@ -52,6 +52,7 @@
     <string name="fes_sum">Tổng số Lễ hội</string>
     <string name="waiting_news">Tin chờ duyệt</string>
     <string name="favorite">Yêu thích</string>
+    <string name="favorites_on_this_device">Đã lưu trên thiết bị này</string>
     <string name="add_new_fes">+ Thêm lễ hội mới</string>
     <string name="admin_manage_hint">Chọn mục quản lý</string>
     <string name="manage_news">Quản lý tin tức</string>

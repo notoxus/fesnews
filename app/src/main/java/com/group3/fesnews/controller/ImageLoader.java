@@ -6,14 +6,13 @@ import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 import android.util.LruCache;
 import android.widget.ImageView;
 
 import com.group3.fesnews.util.TextHelper;
+import com.group3.fesnews.util.AsyncHelper;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -32,7 +31,6 @@ public class ImageLoader {
     public static final int DEFAULT_PLACEHOLDER = android.R.drawable.ic_menu_gallery;
 
     private static final ExecutorService executor = Executors.newFixedThreadPool(4);
-    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final LruCache<String, Bitmap> memoryCache = new LruCache<>(30);
 
     public interface BitmapCallback {
@@ -59,7 +57,7 @@ public class ImageLoader {
         executor.execute(() -> {
             Bitmap bitmap = fetchAndCache(urlString, 10000, 15000);
             if (bitmap != null) {
-                mainHandler.post(() -> {
+                AsyncHelper.post(() -> {
                     if (urlString.equals(imageView.getTag())) {
                         imageView.setImageBitmap(bitmap);
                     }
@@ -78,7 +76,7 @@ public class ImageLoader {
         executor.execute(() -> {
             Bitmap bitmap = fetchAndCache(urlString, 5000, 5000);
             if (bitmap != null) {
-                mainHandler.post(() -> callback.onLoaded(bitmap));
+                AsyncHelper.post(() -> callback.onLoaded(bitmap));
             }
         });
     }

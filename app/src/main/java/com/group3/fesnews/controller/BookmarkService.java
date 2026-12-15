@@ -1,8 +1,6 @@
 package com.group3.fesnews.controller;
 
 import android.content.Context;
-import android.os.Handler;
-import android.os.Looper;
 import android.widget.Toast;
 
 import com.group3.fesnews.db.Callback;
@@ -26,7 +24,6 @@ public class BookmarkService {
     private final Map<String, FavoriteFestivalEntity> favorites = new HashMap<>();
     private final Set<String> pendingKeys = new HashSet<>();
     private final List<Runnable> readyCallbacks = new ArrayList<>();
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean cacheReady;
 
     public BookmarkService(FavoriteFestivalDao favoriteDao) {
@@ -48,7 +45,7 @@ public class BookmarkService {
                 callbacks = new ArrayList<>(readyCallbacks);
                 readyCallbacks.clear();
             }
-            for (Runnable callback : callbacks) mainHandler.post(callback);
+            for (Runnable callback : callbacks) AsyncHelper.post(callback);
         });
     }
 
@@ -60,7 +57,7 @@ public class BookmarkService {
                 return;
             }
         }
-        mainHandler.post(callback);
+        AsyncHelper.post(callback);
     }
 
     private String key(String accountId, String festivalId) {
@@ -98,7 +95,7 @@ public class BookmarkService {
                     if (nowBookmarked) favorites.remove(key);
                     else if (previous != null) favorites.put(key, previous);
                 }
-                mainHandler.post(() -> Toast.makeText(context,
+                AsyncHelper.post(() -> Toast.makeText(context,
                         "Không thể cập nhật yêu thích: " + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
         });
@@ -172,9 +169,9 @@ public class BookmarkService {
                             FavoriteFestivalEntity.fromFestival(accountId, festival, savedAt,
                                     existing != null && existing.isNotified));
                 }
-                AsyncHelper.deliver(mainHandler, callback, true, null);
+                AsyncHelper.deliver(callback, true, null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
+                AsyncHelper.deliver(callback, false, e);
             }
         });
     }
@@ -184,9 +181,9 @@ public class BookmarkService {
             try {
                 boolean removed = favoriteDao.delete(accountId, festivalId) > 0;
                 if (removed) synchronized (this) { favorites.remove(key(accountId, festivalId)); }
-                AsyncHelper.deliver(mainHandler, callback, removed, null);
+                AsyncHelper.deliver(callback, removed, null);
             } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
+                AsyncHelper.deliver(callback, false, e);
             }
         });
     }
