@@ -4,50 +4,44 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-import com.group3.fesnews.db.BookmarkDao;
+
 import com.group3.fesnews.db.Callback;
-import com.group3.fesnews.model.Bookmark;
+import com.group3.fesnews.db.FavoriteFestivalDao;
+import com.group3.fesnews.model.FavoriteFestivalEntity;
+import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.util.AsyncHelper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.UUID;
 
 public class BookmarkService {
-
-    private final BookmarkDao bookmarkDao;
-
-    private final ExecutorService executor =
-            Executors.newSingleThreadExecutor();
-
-    private final Set<String> bookmarkedFesIds = new HashSet<>();
+    private final FavoriteFestivalDao favoriteDao;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Map<String, FavoriteFestivalEntity> favorites = new HashMap<>();
     private final Set<String> pendingKeys = new HashSet<>();
     private final List<Runnable> readyCallbacks = new ArrayList<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean cacheReady;
 
-    private final Handler mainHandler =
-            new Handler(Looper.getMainLooper());
-
-    public BookmarkService(BookmarkDao bookmarkDao) {
-        this.bookmarkDao = bookmarkDao;
+    public BookmarkService(FavoriteFestivalDao favoriteDao) {
+        this.favoriteDao = favoriteDao;
         executor.execute(() -> {
-            List<Bookmark> saved = new ArrayList<>();
+            List<FavoriteFestivalEntity> saved = new ArrayList<>();
             try {
-                saved.addAll(bookmarkDao.getAll());
-            } catch (Exception ignored) {
-            }
+                saved.addAll(favoriteDao.getAll());
+            } catch (Exception ignored) { }
 
             List<Runnable> callbacks;
-            synchronized (BookmarkService.this) {
-                for (Bookmark bookmark : saved) {
-                    String key = key(bookmark.getAccountId(), bookmark.getFestivalId());
-                    if (!pendingKeys.contains(key)) {
-                        bookmarkedFesIds.add(key);
-                    }
+            synchronized (this) {
+                for (FavoriteFestivalEntity favorite : saved) {
+                    String key = key(favorite.accountId, favorite.festivalId);
+                    if (!pendingKeys.contains(key)) favorites.put(key, favorite);
                 }
                 pendingKeys.clear();
                 cacheReady = true;
@@ -74,61 +68,111 @@ public class BookmarkService {
     }
 
     public synchronized boolean isBookmarked(String accountId, String festivalId) {
-        return bookmarkedFesIds.contains(key(accountId, festivalId));
+        return favorites.containsKey(key(accountId, festivalId));
     }
 
-    public synchronized boolean toggleBookmark(Context context, String accountId, String festivalId) {
+    public synchronized boolean toggleBookmark(Context context, String accountId, Festival festival) {
+        if (festival == null || festival.getId() == null || festival.getId().isEmpty()) return false;
+        String festivalId = festival.getId();
         String key = key(accountId, festivalId);
-        boolean nowBookmarked = bookmarkedFesIds.add(key);
-        if (!nowBookmarked) bookmarkedFesIds.remove(key);
+        FavoriteFestivalEntity previous = favorites.get(key);
+        boolean nowBookmarked = previous == null;
+        if (nowBookmarked) {
+            favorites.put(key, FavoriteFestivalEntity.fromFestival(
+                    accountId, festival, System.currentTimeMillis(), false));
+        } else {
+            favorites.remove(key);
+        }
         if (!cacheReady) pendingKeys.add(key);
 
         executor.execute(() -> {
             try {
                 if (nowBookmarked) {
-                    bookmarkDao.insert(new Bookmark(UUID.randomUUID().toString(), accountId,
-                            festivalId, System.currentTimeMillis()));
+                    favoriteDao.upsert(FavoriteFestivalEntity.fromFestival(
+                            accountId, festival, System.currentTimeMillis(), false));
                 } else {
-                    bookmarkDao.delete(accountId, festivalId);
+                    favoriteDao.delete(accountId, festivalId);
                 }
             } catch (Exception e) {
                 synchronized (BookmarkService.this) {
-                    if (nowBookmarked) bookmarkedFesIds.remove(key);
-                    else bookmarkedFesIds.add(key);
+                    if (nowBookmarked) favorites.remove(key);
+                    else if (previous != null) favorites.put(key, previous);
                 }
-                mainHandler.post(() -> Toast.makeText(context, "Không thể cập nhật yêu thích: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                mainHandler.post(() -> Toast.makeText(context,
+                        "Không thể cập nhật yêu thích: " + e.getMessage(), Toast.LENGTH_SHORT).show());
             }
         });
         return nowBookmarked;
     }
 
-    public List<String> getBookmarkedFesIds(String accountId) {
+    /** Adds or refreshes the cached snapshot without toggling its saved state. */
+    public void cacheFavorite(String accountId, Festival festival) {
+        if (festival == null || festival.getId() == null || festival.getId().isEmpty()) return;
+        String key = key(accountId, festival.getId());
+        synchronized (this) {
+            FavoriteFestivalEntity existing = favorites.get(key);
+            if (existing == null) return;
+            FavoriteFestivalEntity refreshed = FavoriteFestivalEntity.fromFestival(
+                    accountId, festival, existing.savedAt, existing.isNotified);
+            favorites.put(key, refreshed);
+        }
+        executor.execute(() -> {
+            FavoriteFestivalEntity existing = favoriteDao.get(accountId, festival.getId());
+            if (existing != null) {
+                favoriteDao.upsert(FavoriteFestivalEntity.fromFestival(
+                        accountId, festival, existing.savedAt, existing.isNotified));
+            }
+        });
+    }
+
+    public synchronized List<String> getBookmarkedFesIds(String accountId) {
         List<String> ids = new ArrayList<>();
         String prefix = accountId + "\u0000";
-        synchronized (this) {
-            for (String key : bookmarkedFesIds) {
-                if (key.startsWith(prefix)) ids.add(key.substring(prefix.length()));
-            }
+        for (String key : favorites.keySet()) {
+            if (key.startsWith(prefix)) ids.add(key.substring(prefix.length()));
         }
         return ids;
     }
 
-    public synchronized int getTotalBookmarks() {
-        return bookmarkedFesIds.size();
+    public synchronized List<Festival> getBookmarkedFestivals(String accountId) {
+        List<FavoriteFestivalEntity> saved = getFavoriteEntitiesLocked(accountId);
+        List<Festival> result = new ArrayList<>(saved.size());
+        for (FavoriteFestivalEntity favorite : saved) result.add(favorite.toFestival());
+        return result;
     }
 
-    public void addBookmark(String accountId, String festivalId, Callback<Boolean> callback) {
+    public synchronized Festival getCachedFestival(String accountId, String festivalId) {
+        FavoriteFestivalEntity favorite = favorites.get(key(accountId, festivalId));
+        return favorite == null ? null : favorite.toFestival();
+    }
+
+    public synchronized int getTotalBookmarks() {
+        return favorites.size();
+    }
+
+    private List<FavoriteFestivalEntity> getFavoriteEntitiesLocked(String accountId) {
+        List<FavoriteFestivalEntity> result = new ArrayList<>();
+        String prefix = accountId + "\u0000";
+        for (Map.Entry<String, FavoriteFestivalEntity> entry : favorites.entrySet()) {
+            if (entry.getKey().startsWith(prefix)) result.add(entry.getValue());
+        }
+        result.sort((left, right) -> Long.compare(right.savedAt, left.savedAt));
+        return result;
+    }
+
+    public void addBookmark(String accountId, Festival festival, Callback<Boolean> callback) {
         executor.execute(() -> {
             try {
-                Bookmark bookmark = new Bookmark(UUID.randomUUID().toString(), accountId,
-                        festivalId, System.currentTimeMillis());
-                boolean inserted = bookmarkDao.insert(bookmark) != -1;
-                if (inserted) {
-                    synchronized (this) {
-                        bookmarkedFesIds.add(key(accountId, festivalId));
-                    }
+                FavoriteFestivalEntity existing = favoriteDao.get(accountId, festival.getId());
+                long savedAt = existing == null ? System.currentTimeMillis() : existing.savedAt;
+                favoriteDao.upsert(FavoriteFestivalEntity.fromFestival(accountId, festival, savedAt,
+                        existing != null && existing.isNotified));
+                synchronized (this) {
+                    favorites.put(key(accountId, festival.getId()),
+                            FavoriteFestivalEntity.fromFestival(accountId, festival, savedAt,
+                                    existing != null && existing.isNotified));
                 }
-                AsyncHelper.deliver(mainHandler, callback, inserted, null);
+                AsyncHelper.deliver(mainHandler, callback, true, null);
             } catch (Exception e) {
                 AsyncHelper.deliver(mainHandler, callback, false, e);
             }
@@ -138,12 +182,8 @@ public class BookmarkService {
     public void removeBookmark(String accountId, String festivalId, Callback<Boolean> callback) {
         executor.execute(() -> {
             try {
-                boolean removed = bookmarkDao.delete(accountId, festivalId) > 0;
-                if (removed) {
-                    synchronized (this) {
-                        bookmarkedFesIds.remove(key(accountId, festivalId));
-                    }
-                }
+                boolean removed = favoriteDao.delete(accountId, festivalId) > 0;
+                if (removed) synchronized (this) { favorites.remove(key(accountId, festivalId)); }
                 AsyncHelper.deliver(mainHandler, callback, removed, null);
             } catch (Exception e) {
                 AsyncHelper.deliver(mainHandler, callback, false, e);
@@ -151,27 +191,5 @@ public class BookmarkService {
         });
     }
 
-    public void getBookmarksByAccount(String accountId, Callback<List<Bookmark>> callback) {
-        executor.execute(() -> {
-            try {
-                AsyncHelper.deliver(mainHandler, callback, bookmarkDao.getByAccount(accountId), null);
-            } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, null, e);
-            }
-        });
-    }
-
-    public void isBookmarked(String accountId, String festivalId, Callback<Boolean> callback) {
-        executor.execute(() -> {
-            try {
-                AsyncHelper.deliver(mainHandler, callback, bookmarkDao.isBookmarked(accountId, festivalId) > 0, null);
-            } catch (Exception e) {
-                AsyncHelper.deliver(mainHandler, callback, false, e);
-            }
-        });
-    }
-
-    public void shutdown() {
-        executor.shutdown();
-    }
+    public void shutdown() { executor.shutdown(); }
 }

@@ -157,7 +157,7 @@ public class EventFragment extends Fragment {
                 if (!isAdded()) return;
                 if (status == Status.ACCEPTED) {
                     if (!bookmarkService.isBookmarked(user.getUid(), inv.getFesId())) {
-                        bookmarkService.toggleBookmark(requireContext(), user.getUid(), inv.getFesId());
+                        saveInvitationFestival(inv, user.getUid());
                     }
                     if (!notificationService.isJoined(requireContext(), user.getUid(), inv.getFesId())) {
                         requestInvitationReminder(inv, user);
@@ -170,6 +170,23 @@ public class EventFragment extends Fragment {
             public void onError(Exception e) {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(), "ERROR: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void saveInvitationFestival(Invitation invitation, String accountId) {
+        fesService.getFestivalById(invitation.getFesId(), new Callback<Festival>() {
+            @Override
+            public void onSuccess(Festival festival) {
+                bookmarkService.addBookmark(accountId, festival, null);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                Festival fallback = new Festival(invitation.getFesId(), invitation.getFesName(),
+                        null, invitation.getStartDate(), invitation.getStartDate(),
+                        null, null, null, 0, null);
+                bookmarkService.addBookmark(accountId, fallback, null);
             }
         });
     }
@@ -199,34 +216,35 @@ public class EventFragment extends Fragment {
     }
 
     private void loadBookmarksAfterCacheReady(Account user) {
-        List<String> ids = bookmarkService.getBookmarkedFesIds(user.getUid());
-        if (ids.isEmpty()) {
+        List<Festival> saved = bookmarkService.getBookmarkedFestivals(user.getUid());
+        if (saved.isEmpty()) {
             rvBookmarked.setAdapter(null);
             showMessage(tvBookmarksEmpty, "Bạn chưa lưu lễ hội nào. Bấm vào biểu tượng ☆ để lưu.");
             return;
         }
-        fesService.getFestivals(new FilterCriteria.Builder().build(), new Callback<List<Festival>>() {
-            @Override
-            public void onSuccess(List<Festival> all) {
-                if (!isAdded()) return;
-                List<Festival> saved = new ArrayList<>();
-                for (Festival f : all) if (ids.contains(f.getId())) saved.add(f);
-                if (saved.isEmpty()) {
-                    rvBookmarked.setAdapter(null);
-                    showMessage(tvBookmarksEmpty, "Bạn chưa lưu lễ hội nào.");
-                    return;
-                }
-                tvBookmarksEmpty.setVisibility(View.GONE);
-                rvBookmarked.setAdapter(new FeaturedFestivalAdapter(saved, bookmarkService,
-                        fes -> openDetail(fes.getId())));
-            }
+        tvBookmarksEmpty.setVisibility(View.GONE);
+        rvBookmarked.setAdapter(new FeaturedFestivalAdapter(saved, bookmarkService,
+                fes -> openDetail(fes.getId())));
+        for (Festival festival : saved) {
+            if (festival.getName() != null && !festival.getName().isEmpty()) continue;
+            fesService.getFestivalById(festival.getId(), new Callback<Festival>() {
+                @Override
+                public void onSuccess(Festival refreshed) {
+                    bookmarkService.addBookmark(user.getUid(), refreshed, new Callback<Boolean>() {
+                        @Override
+                        public void onSuccess(Boolean ignored) {
+                            if (isAdded()) loadBookmarksAfterCacheReady(user);
+                        }
 
-            @Override
-            public void onError(Exception e) {
-                if (!isAdded()) return;
-                showMessage(tvBookmarksEmpty, "ERROR: " + e.getMessage());
-            }
-        });
+                        @Override
+                        public void onError(Exception ignored) { }
+                    });
+                }
+
+                @Override
+                public void onError(Exception ignored) { }
+            });
+        }
     }
 
     private void openDetail(String fesId) {

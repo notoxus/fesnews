@@ -102,6 +102,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
             finish();
             return;
         }
+        final String festivalId = fesId;
 
         UiHelper.applySystemBarInsets(findViewById(android.R.id.content), false);
 
@@ -135,11 +136,26 @@ public class FestivalDetailActivity extends AppCompatActivity {
             if (!isFinishing() && currentFestival != null) refreshActionButtons();
         });
 
-        fesService.getFestivalById(fesId, new Callback<Festival>() {
+        Festival localFavorite = bookmarkService.getCachedFestival(currentUid(), festivalId);
+        if (localFavorite != null) {
+            currentFestival = localFavorite;
+            ImageLoader.load(localFavorite.getImageUrl(), ivBanner);
+            tvCat.setText(localFavorite.getCat() != null ? localFavorite.getCat().getDisplayName() : "Lễ hội");
+            tvTitle.setText(localFavorite.getName());
+            tvLocation.setText("📍 " + describeLocation(localFavorite));
+            tvDate.setText(buildFestivalDateText(localFavorite));
+            tvDesc.setText(localFavorite.getDescription());
+            refreshActionButtons();
+            bindActivities(localFavorite);
+            bindMapLocationCard(localFavorite, mapPreview, tvMapPreviewHint);
+        }
+
+        fesService.getFestivalById(festivalId, new Callback<Festival>() {
             @SuppressLint("SetTextI18n")
             @Override
             public void onSuccess(Festival fes) {
                 currentFestival = fes;
+                bookmarkService.cacheFavorite(currentUid(), fes);
                 ImageLoader.load(fes.getImageUrl(), ivBanner);
                 tvCat.setText(fes.getCat() != null ? fes.getCat().getDisplayName() : "Lễ hội");
                 tvTitle.setText(fes.getName());
@@ -156,8 +172,22 @@ public class FestivalDetailActivity extends AppCompatActivity {
 
             @Override
             public void onError(Exception e) {
-                Toast.makeText(FestivalDetailActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
-                finish();
+                Festival cached = bookmarkService.getCachedFestival(currentUid(), festivalId);
+                if (cached == null) {
+                    Toast.makeText(FestivalDetailActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+                currentFestival = cached;
+                ImageLoader.load(cached.getImageUrl(), ivBanner);
+                tvCat.setText(cached.getCat() != null ? cached.getCat().getDisplayName() : "Lễ hội");
+                tvTitle.setText(cached.getName());
+                tvLocation.setText("📍 " + describeLocation(cached));
+                tvDate.setText(buildFestivalDateText(cached));
+                tvDesc.setText(cached.getDescription());
+                refreshActionButtons();
+                bindActivities(cached);
+                bindMapLocationCard(cached, mapPreview, tvMapPreviewHint);
             }
         });
 
@@ -168,7 +198,7 @@ public class FestivalDetailActivity extends AppCompatActivity {
 
         btnBookmark.setOnClickListener(v -> {
             if (currentFestival == null || !requireLogin()) return;
-            bookmarkService.toggleBookmark(this, currentUid(), currentFestival.getId());
+            bookmarkService.toggleBookmark(this, currentUid(), currentFestival);
             refreshActionButtons();
         });
 

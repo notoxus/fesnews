@@ -9,16 +9,17 @@ public class DatabaseClient {
     private static AppDatabase db;
     private static BookmarkService bookmarkService;
 
-    public static void initialize(Context context) {
+    public static synchronized void initialize(Context context) {
+        if (db != null) return;
 
         db = Room.databaseBuilder(
                 context.getApplicationContext(),
                 AppDatabase.class,
                 "festival_database"
-        ).build();
+        ).addMigrations(AppDatabase.MIGRATION_2_3).build();
 
         bookmarkService = new BookmarkService(
-                db.bookmarkDao()
+                db.favoriteFestivalDao()
         );
     }
 

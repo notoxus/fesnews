@@ -56,7 +56,7 @@ public class FeaturedFestivalAdapter extends RecyclerView.Adapter<FeaturedFestiv
         updateBookmarkIcon(ctx, holder.btnBookmark, bookmarkService.isBookmarked(uid, fes.getId()));
 
         holder.btnBookmark.setOnClickListener(v -> {
-            boolean nowBookmarked = bookmarkService.toggleBookmark(ctx, uid, fes.getId());
+            boolean nowBookmarked = bookmarkService.toggleBookmark(ctx, uid, fes);
             updateBookmarkIcon(ctx, holder.btnBookmark, nowBookmarked);
         });
 

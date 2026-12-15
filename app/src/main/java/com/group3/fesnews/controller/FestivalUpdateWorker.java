@@ -15,7 +15,7 @@ import com.group3.fesnews.db.AppDatabase;
 import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.db.NotificationDao;
-import com.group3.fesnews.model.Bookmark;
+import com.group3.fesnews.model.FavoriteFestivalEntity;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.Notification;
 
@@ -63,9 +63,9 @@ public class FestivalUpdateWorker extends Worker {
         );
 
         try {
-            List<Bookmark> bookmarks = db.bookmarkDao().getByAccount(accountId);
+            List<FavoriteFestivalEntity> favorites = db.favoriteFestivalDao().getByAccount(accountId);
 
-            if (bookmarks == null || bookmarks.isEmpty()) {
+            if (favorites == null || favorites.isEmpty()) {
                 updatePrefs.edit()
                         .putLong(lastCheckKey, System.currentTimeMillis())
                         .apply();
@@ -78,8 +78,8 @@ public class FestivalUpdateWorker extends Worker {
 
             long maxSeenUpdate = lastCheckedAt;
 
-            for (Bookmark bookmark : bookmarks) {
-                String fesId = bookmark.getFestivalId();
+            for (FavoriteFestivalEntity favorite : favorites) {
+                String fesId = favorite.festivalId;
 
                 DocumentSnapshot doc = Tasks.await(
                         firestore.collection(FirebaseFesRepo.COLLECTION_FESTIVALS).document(fesId).get(),
@@ -98,6 +98,15 @@ public class FestivalUpdateWorker extends Worker {
                 }
 
                 long updatedAt = festival.getUpdatedAt();
+                long savedAt = favorite.savedAt;
+                boolean wasNotified = favorite.isNotified;
+                if (updatedAt > favorite.lastUpdated) {
+                    favorite = FavoriteFestivalEntity.fromFestival(
+                            accountId, festival, savedAt, wasNotified);
+                    db.favoriteFestivalDao().upsert(favorite);
+                    BookmarkService bookmarkService = DatabaseClient.getBookmarkService();
+                    if (bookmarkService != null) bookmarkService.cacheFavorite(accountId, festival);
+                }
 
                 if (updatedAt > lastCheckedAt) {
                     if (updatedAt > maxSeenUpdate) {
