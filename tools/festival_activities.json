@@ -1,0 +1,232 @@
+{
+  "festivals": [
+    {
+      "id": "0DZZgTxXomQMXyzrVlfg",
+      "name": "Festival Hoa Đà Lạt",
+      "activities": [
+        {
+          "name": "Lễ khai mạc Festival Hoa Đà Lạt",
+          "date": "2026-12-15",
+          "start": "08:00",
+          "end": "10:00",
+          "venue": "Quảng trường Lâm Viên, Đà Lạt",
+          "description": "Diễu hành xe hoa, biểu diễn nghệ thuật và nghi thức khai mạc."
+        },
+        {
+          "name": "Trưng bày hoa và tiểu cảnh",
+          "date": "2026-12-16",
+          "allDay": true,
+          "venue": "Vườn hoa thành phố Đà Lạt",
+          "description": "Hơn 300 loài hoa, tiểu cảnh và không gian check-in."
+        },
+        {
+          "name": "Đêm nhạc \"Hoa và tình yêu\"",
+          "date": "2026-12-18",
+          "start": "19:30",
+          "end": "21:30",
+          "venue": "Sân khấu Hồ Xuân Hương, Đà Lạt",
+          "description": "Giao lưu ca sĩ, nhạc công trong nước và quốc tế."
+        },
+        {
+          "name": "Hội thi cắm hoa nghệ thuật",
+          "date": "2026-12-20",
+          "start": "09:00",
+          "end": "11:00",
+          "venue": "Công viên Yersin, Đà Lạt",
+          "description": "Các đội thi trình diễn cắm hoa theo chủ đề."
+        },
+        {
+          "name": "Lễ bế mạc và bắn pháo hoa",
+          "date": "2026-12-25",
+          "start": "19:00",
+          "end": "21:00",
+          "venue": "Quảng trường Lâm Viên, Đà Lạt",
+          "description": "Tổng kết festival, trao giải và bắn pháo hoa nghệ thuật."
+        }
+      ]
+    },
+    {
+      "id": "fes_hozo_music",
+      "name": "Lễ hội Âm nhạc Quốc tế TP. Hồ Chí Minh (HOZO)",
+      "activities": [
+        {
+          "name": "Đêm khai mạc HOZO",
+          "date": "2026-12-18",
+          "start": "18:00",
+          "end": "23:00",
+          "venue": "Phố đi bộ Nguyễn Huệ, Quận 1",
+          "description": "Các nghệ sĩ Việt Nam và quốc tế biểu diễn trên sân khấu chính."
+        },
+        {
+          "name": "Workshop âm nhạc cộng đồng",
+          "date": "2026-12-19",
+          "start": "09:00",
+          "end": "11:30",
+          "venue": "Nhà hát Thành phố, Quận 1",
+          "description": "Chia sẻ kỹ năng sáng tác và sản xuất âm nhạc."
+        },
+        {
+          "name": "Đêm nhạc quốc tế",
+          "date": "2026-12-19",
+          "start": "17:00",
+          "end": "23:00",
+          "venue": "Sân khấu chính Nguyễn Huệ",
+          "description": "Các ban nhạc quốc tế và nghệ sĩ khách mời."
+        },
+        {
+          "name": "Hoạt động cộng đồng",
+          "date": "2026-12-20",
+          "start": "09:00",
+          "end": "11:00",
+          "venue": "Công viên 23/9, Quận 1",
+          "description": "Giao lưu nghệ sĩ, hoạt động dành cho gia đình."
+        },
+        {
+          "name": "Đêm bế mạc HOZO",
+          "date": "2026-12-20",
+          "start": "16:00",
+          "end": "22:00",
+          "venue": "Sân khấu chính Nguyễn Huệ",
+          "description": "Đại nhạc hội kết thúc festival."
+        },
+        {
+          "name": "Giao lưu nghệ sĩ trẻ",
+          "date": "2026-12-18",
+          "start": "14:00",
+          "end": "16:00",
+          "venue": "Nhà hát Thành phố, Quận 1",
+          "description": "Talkshow và biểu diễn acoustic của các nghệ sĩ trẻ."
+        }
+      ]
+    },
+    {
+      "id": "fes_pho_day_2026",
+      "name": "Lễ hội Ngày của Phở 12/12",
+      "activities": [
+        {
+          "name": "Khai mạc Ngày của Phở",
+          "date": "2026-12-12",
+          "start": "07:00",
+          "end": "22:00",
+          "venue": "Khu ẩm thực Lê Văn Hưu, Quận 1",
+          "description": "Khai trương phố phở với hàng chục gian hàng."
+        },
+        {
+          "name": "Thi nấu phở",
+          "date": "2026-12-12",
+          "start": "10:00",
+          "end": "11:30",
+          "venue": "Sân khấu chính, khu ẩm thực Lê Văn Hưu",
+          "description": "Các đầu bếp tranh tài nấu phở Nam Định và phở Hà Nội."
+        },
+        {
+          "name": "Trải nghiệm gói quà và nấu phở",
+          "date": "2026-12-13",
+          "start": "08:00",
+          "end": "12:00",
+          "venue": "Khu trải nghiệm, Quận 1",
+          "description": "Hướng dẫn nấu nước dùng và gói gia vị phở."
+        },
+        {
+          "name": "Đêm tôn vinh nghệ nhân phở",
+          "date": "2026-12-13",
+          "start": "18:00",
+          "end": "21:00",
+          "venue": "Sân khấu chính, khu ẩm thực Lê Văn Hưu",
+          "description": "Vinh danh các nghệ nhân và thương hiệu phở lâu năm."
+        }
+      ]
+    },
+    {
+      "id": "fes_phu_day",
+      "name": "Lễ hội Phủ Dầy",
+      "activities": [
+        {
+          "name": "Lễ rước Mẫu",
+          "date": "2027-04-08",
+          "start": "07:00",
+          "end": "10:00",
+          "venue": "Đền Phủ Dầy, Vụ Bản",
+          "description": "Đoàn rước kiệu từ Phủ Dầy về đền thờ Mẫu Liễu Hạnh."
+        },
+        {
+          "name": "Không gian hát văn và hầu đồng",
+          "date": "2027-04-09",
+          "allDay": true,
+          "venue": "Sân đền Phủ Dầy, Vụ Bản",
+          "description": "Các giá hầu đồng do nghệ nhân địa phương thực hiện."
+        },
+        {
+          "name": "Lễ dâng hương",
+          "date": "2027-04-10",
+          "start": "08:00",
+          "end": "11:00",
+          "venue": "Đền Phủ Dầy, Vụ Bản",
+          "description": "Nghi lễ dâng hương cầu an của các đoàn khách."
+        },
+        {
+          "name": "Đêm hát văn",
+          "date": "2027-04-12",
+          "start": "19:00",
+          "end": "22:00",
+          "venue": "Sân khấu ngoài trời Phủ Dầy, Vụ Bản",
+          "description": "Chương trình hát văn phục vụ nhân dân và du khách."
+        },
+        {
+          "name": "Lễ tạ",
+          "date": "2027-04-13",
+          "start": "08:00",
+          "end": "10:00",
+          "venue": "Đền Phủ Dầy, Vụ Bản",
+          "description": "Nghi lễ khép lại kỳ hội."
+        }
+      ]
+    },
+    {
+      "id": "fes_hoa_lu",
+      "name": "Lễ hội Hoa Lư",
+      "activities": [
+        {
+          "name": "Lễ khai hội",
+          "date": "2027-04-13",
+          "start": "07:00",
+          "end": "09:00",
+          "venue": "Khu di tích Cố đô Hoa Lư, Ninh Bình",
+          "description": "Nghi thức khai hội và diễu hành đội hình."
+        },
+        {
+          "name": "Rước kiệu và tế lễ",
+          "date": "2027-04-13",
+          "start": "09:30",
+          "end": "11:00",
+          "venue": "Đền Vua Đinh Tiên Hoàng, Ninh Bình",
+          "description": "Đoàn rước kiệu từ cổng di tích vào đền."
+        },
+        {
+          "name": "Hội thi trò chơi dân gian",
+          "date": "2027-04-14",
+          "start": "08:00",
+          "end": "17:00",
+          "venue": "Sân trung tâm Cố đô Hoa Lư, Ninh Bình",
+          "description": "Kéo co, đấu vật, bịt mắt bắt vịt và các trò chơi dân gian."
+        },
+        {
+          "name": "Đêm văn nghệ \"Âm vang Cố đô\"",
+          "date": "2027-04-14",
+          "start": "19:30",
+          "end": "21:30",
+          "venue": "Sân khấu trung tâm Hoa Lư, Ninh Bình",
+          "description": "Ca múa nhạc và trình diễn di sản."
+        },
+        {
+          "name": "Lễ tạ và bế mạc",
+          "date": "2027-04-15",
+          "start": "08:00",
+          "end": "10:00",
+          "venue": "Đền Vua Lê Đại Hành, Ninh Bình",
+          "description": "Lễ tạ kết thúc kỳ hội."
+        }
+      ]
+    }
+  ]
+}

@@ -43,6 +43,10 @@
         </activity>
 
         <activity
+                android:name=".view.DetailListActivity"
+                android:exported="false" />
+
+        <activity
                 android:name=".view.NewsWebViewActivity" />
 
         <activity
@@ -50,6 +54,11 @@
 
         <activity
                 android:name=".view.SelectTopicActivity" />
+
+        <activity
+                android:name=".view.EditProfileActivity"
+                android:exported="false"
+                android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

@@ -1,6 +1,10 @@
 package com.group3.fesnews.model;
 
 public class News {
+    public static final String STATUS_PENDING = "PENDING";
+    public static final String STATUS_APPROVED = "APPROVED";
+    public static final String STATUS_REJECTED = "REJECTED";
+
     private String id;
     private String fesId;
     private String title;

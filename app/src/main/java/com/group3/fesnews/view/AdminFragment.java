@@ -2,7 +2,6 @@ package com.group3.fesnews.view;
 
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -40,12 +39,13 @@ import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.Location;
 import com.group3.fesnews.model.News;
+import com.group3.fesnews.util.DateTimeHelper;
+import com.group3.fesnews.util.FestivalHelper;
+import com.group3.fesnews.util.TextHelper;
+import com.group3.fesnews.util.UiHelper;
 
-import java.text.Normalizer;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -53,9 +53,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public class AdminFragment extends Fragment {
-    private static final String STATUS_PENDING = "PENDING";
-    private static final String STATUS_APPROVED = "APPROVED";
-    private static final String STATUS_REJECTED = "REJECTED";
     private static final String[] SECTION_LABELS = {
             "Quản lý tin tức", "Quản lý lễ hội", "Thống kê"
     };
@@ -76,8 +73,7 @@ public class AdminFragment extends Fragment {
     private final List<News> newsItems = new ArrayList<>();
     private AdminFestivalAdapter festivalAdapter;
     private AdminNewsAdapter newsAdapter;
-    private String newsStatus = STATUS_PENDING;
-    private final SimpleDateFormat dateFmt = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+    private String newsStatus = News.STATUS_PENDING;
 
     @Nullable
     @Override
@@ -193,9 +189,9 @@ public class AdminFragment extends Fragment {
         chips.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
-            if (id == R.id.chip_news_approved) newsStatus = STATUS_APPROVED;
-            else if (id == R.id.chip_news_rejected) newsStatus = STATUS_REJECTED;
-            else newsStatus = STATUS_PENDING;
+            if (id == R.id.chip_news_approved) newsStatus = News.STATUS_APPROVED;
+            else if (id == R.id.chip_news_rejected) newsStatus = News.STATUS_REJECTED;
+            else newsStatus = News.STATUS_PENDING;
             loadNewsByStatus();
         });
     }
@@ -237,44 +233,27 @@ public class AdminFragment extends Fragment {
     }
 
     private void loadNewsByStatus() {
-        if (newsStatus.equals(STATUS_APPROVED)) {
-            newsService.getApprovedNews(new Callback<List<News>>() {
-                @Override
-                public void onSuccess(List<News> list) {
-                    bindNews(list);
-                }
-
-                @Override
-                public void onError(Exception e) {
-                    showNewsError(e);
-                }
-            });
-        } else if (newsStatus.equals(STATUS_REJECTED)) {
-            newsService.getRejectedNews(new Callback<List<News>>() {
-                @Override
-                public void onSuccess(List<News> list) {
-                    bindNews(list);
-                }
-
-                @Override
-                public void onError(Exception e) {
-                    showNewsError(e);
-                }
-            });
-        } else {
-            newsService.getPendingNews(new Callback<List<News>>() {
-                @Override
-                public void onSuccess(List<News> list) {
-                    if (!isAdded()) return;
+        Callback<List<News>> callback = new Callback<List<News>>() {
+            @Override
+            public void onSuccess(List<News> list) {
+                if (!isAdded()) return;
+                if (News.STATUS_PENDING.equals(newsStatus) && list != null) {
                     tvStatPending.setText(String.valueOf(list.size()));
-                    bindNews(list);
                 }
+                bindNews(list);
+            }
 
-                @Override
-                public void onError(Exception e) {
-                    showNewsError(e);
-                }
-            });
+            @Override
+            public void onError(Exception e) {
+                showNewsError(e);
+            }
+        };
+        if (News.STATUS_APPROVED.equals(newsStatus)) {
+            newsService.getApprovedNews(callback);
+        } else if (News.STATUS_REJECTED.equals(newsStatus)) {
+            newsService.getRejectedNews(callback);
+        } else {
+            newsService.getPendingNews(callback);
         }
     }
 
@@ -286,9 +265,9 @@ public class AdminFragment extends Fragment {
         tvNewsCount.setText(getString(R.string.news_count_format, newsItems.size()));
         tvNewsEmpty.setVisibility(newsItems.isEmpty() ? View.VISIBLE : View.GONE);
         if (newsItems.isEmpty()) {
-            if (newsStatus.equals(STATUS_APPROVED)) {
+            if (News.STATUS_APPROVED.equals(newsStatus)) {
                 tvNewsEmpty.setText(R.string.news_empty_approved);
-            } else if (newsStatus.equals(STATUS_REJECTED)) {
+            } else if (News.STATUS_REJECTED.equals(newsStatus)) {
                 tvNewsEmpty.setText(R.string.news_empty_rejected);
             } else {
                 tvNewsEmpty.setText(R.string.news_empty_pending);
@@ -302,10 +281,7 @@ public class AdminFragment extends Fragment {
     }
 
     private void openArticle(News news) {
-        Intent i = new Intent(requireContext(), NewsWebViewActivity.class);
-        i.putExtra(NewsWebViewActivity.EXTRA_URL, news.getArticleUrl());
-        i.putExtra(NewsWebViewActivity.EXTRA_TITLE, news.getTitle());
-        startActivity(i);
+        NewsWebViewActivity.open(requireContext(), news);
     }
 
     // Khi duyệt tin, Admin phải gắn tin với một lễ hội để tin hiện trong trang chi tiết lễ hội.
@@ -430,31 +406,17 @@ public class AdminFragment extends Fragment {
 
     private void applyFestivalFilter() {
         if (edtFestivalSearch == null) return;
-        String query = normalize(edtFestivalSearch.getText().toString());
+        String query = TextHelper.normalize(edtFestivalSearch.getText().toString());
         filteredFestivals.clear();
         for (Festival festival : festivals) {
             if (query.isEmpty()
-                    || normalize(festival.getName()).contains(query)
-                    || normalize(provinceOf(festival)).contains(query)) {
+                    || TextHelper.normalize(festival.getName()).contains(query)
+                    || TextHelper.normalize(FestivalHelper.getProvinceOrDefault(festival, "")).contains(query)) {
                 filteredFestivals.add(festival);
             }
         }
         festivalAdapter.notifyDataSetChanged();
         tvFestivalsEmpty.setVisibility(filteredFestivals.isEmpty() ? View.VISIBLE : View.GONE);
-    }
-
-    private String provinceOf(Festival festival) {
-        return festival.getLocation() != null && festival.getLocation().getAddress() != null
-                ? festival.getLocation().getAddress().getProvince() : "";
-    }
-
-    private String normalize(String value) {
-        if (value == null) return "";
-        return Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT)
-                .replace('đ', 'd')
-                .trim();
     }
 
     private void bindAnalytics(List<Festival> list) {
@@ -530,8 +492,8 @@ public class AdminFragment extends Fragment {
             edtDesc.setText(existing.getDescription());
             startMillis[0] = existing.getStartDate();
             endMillis[0] = existing.getEndDate();
-            edtStart.setText(dateFmt.format(new Date(startMillis[0])));
-            edtEnd.setText(dateFmt.format(new Date(endMillis[0])));
+            edtStart.setText(DateTimeHelper.formatDate(startMillis[0]));
+            edtEnd.setText(DateTimeHelper.formatDate(endMillis[0]));
             Location loc = existing.getLocation();
             if (loc != null) {
                 edtPlace.setText(loc.getGgPlace());
@@ -542,10 +504,7 @@ public class AdminFragment extends Fragment {
             StringBuilder sb = new StringBuilder();
             for (FesActivity a : existing.getActivities()) {
                 if (sb.length() > 0) sb.append('\n');
-                sb.append(a.getName());
-                if (a.getDescription() != null && !a.getDescription().isEmpty()) {
-                    sb.append(" | ").append(a.getDescription());
-                }
+                sb.append(formatActivityLine(a, existing.getStartDate()));
             }
             edtActs.setText(sb.toString());
         }
@@ -563,8 +522,8 @@ public class AdminFragment extends Fragment {
 
         // Ghi đè nút Lưu để dialog không tự đóng khi dữ liệu chưa hợp lệ
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String name = edtName.getText().toString().trim();
-            String province = edtProvince.getText().toString().trim();
+            String name = UiHelper.textOf(edtName);
+            String province = UiHelper.textOf(edtProvince);
             if (name.isEmpty()) {
                 edtName.setError("Vui lòng nhập tên lễ hội");
                 return;
@@ -591,15 +550,15 @@ public class AdminFragment extends Fragment {
             Festival fes = existing != null ? existing : new Festival();
             fes.setName(name);
             fes.setCat(cats[spCat.getSelectedItemPosition()]);
-            fes.setDescription(edtDesc.getText().toString().trim());
-            fes.setImageUrl(edtImage.getText().toString().trim());
+            fes.setDescription(UiHelper.textOf(edtDesc));
+            fes.setImageUrl(UiHelper.textOf(edtImage));
             fes.setStartDate(startMillis[0]);
             fes.setEndDate(endMillis[0]);
 
             Location loc = fes.getLocation() != null ? fes.getLocation() : new Location();
             Address addr = loc.getAddress() != null ? loc.getAddress() : new Address("", "", "", "", "");
             addr.setProvince(province);
-            String place = edtPlace.getText().toString().trim();
+            String place = UiHelper.textOf(edtPlace);
             loc.setGgPlace(place.isEmpty() ? name : place);
             loc.setLatitude(lat);
             loc.setLongitude(lng);
@@ -636,7 +595,7 @@ public class AdminFragment extends Fragment {
             else c.set(y, m, d, 0, 0, 0);
             c.set(Calendar.MILLISECOND, 0);
             holder[0] = c.getTimeInMillis();
-            target.setText(dateFmt.format(c.getTime()));
+            target.setText(DateTimeHelper.formatDate(holder[0]));
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
     }
 
@@ -648,14 +607,46 @@ public class AdminFragment extends Fragment {
         }
     }
 
-    private List<FesActivity> parseActivities(String raw, long start, long end, @Nullable Festival old) {
+    private List<FesActivity> parseActivities(String raw, long festivalStart, long festivalEnd,
+                                              @Nullable Festival old) {
         List<FesActivity> list = new ArrayList<>();
         for (String line : raw.split("\\n")) {
-            String t = line.trim();
-            if (t.isEmpty()) continue;
-            String[] parts = t.split("\\|", 2);
+            String text = line.trim();
+            if (text.isEmpty()) continue;
+
+            String[] parts = text.split("\\|", -1);
             String name = parts[0].trim();
-            String desc = parts.length > 1 ? parts[1].trim() : "";
+            if (name.isEmpty()) continue;
+
+            // Định dạng cũ "Tên | Mô tả" vẫn được chấp nhận.
+            boolean structured = parts.length > 1 && isActivityDate(parts[1]);
+            String venue = "";
+            String desc;
+            long startTime;
+            long endTime;
+
+            if (structured) {
+                long dayStart = parseActivityDay(parts[1], festivalStart);
+                startTime = parseActivityTime(dayStart, parts.length > 2 ? parts[2] : "");
+                endTime = parseActivityTime(dayStart, parts.length > 3 ? parts[3] : "");
+                venue = parts.length > 4 ? parts[4].trim() : "";
+                desc = parts.length > 5 ? parts[5].trim() : "";
+                if (startTime <= 0) startTime = dayStart;
+                if (endTime <= 0) endTime = DateTimeHelper.endOfDay(dayStart);
+                else if (endTime < startTime) endTime += 24L * 60 * 60 * 1000;
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 1; i < parts.length; i++) {
+                    String value = parts[i].trim();
+                    if (value.isEmpty()) continue;
+                    if (sb.length() > 0) sb.append(" | ");
+                    sb.append(value);
+                }
+                desc = sb.toString();
+                startTime = festivalStart;
+                endTime = festivalEnd;
+            }
+
             FesActivity act = null;
             if (old != null) {
                 for (FesActivity a : old.getActivities()) {
@@ -666,12 +657,100 @@ public class AdminFragment extends Fragment {
                 }
             }
             if (act == null) {
-                act = new FesActivity(UUID.randomUUID().toString(), name, desc, start, end);
+                act = new FesActivity(UUID.randomUUID().toString(), name, desc, venue,
+                        startTime, endTime);
             } else {
                 act.setDescription(desc);
+                if (structured) {
+                    act.setVenue(venue);
+                    act.setStartTime(startTime);
+                    act.setEndTime(endTime);
+                }
             }
             list.add(act);
         }
         return list;
+    }
+
+    private boolean isActivityDate(String value) {
+        if (value == null) return false;
+        return value.trim().matches("\\d{1,2}[/-]\\d{1,2}([/-]\\d{4})?");
+    }
+
+    private long parseActivityDay(String value, long fallback) {
+        long fallbackDay = DateTimeHelper.startOfDay(fallback > 0 ? fallback : System.currentTimeMillis());
+        if (value == null || value.trim().isEmpty()) return fallbackDay;
+
+        String[] parts = value.trim().replace('-', '/').split("/");
+        try {
+            int day = Integer.parseInt(parts[0]);
+            int month = Integer.parseInt(parts[1]);
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(fallbackDay);
+            int year = parts.length > 2 ? Integer.parseInt(parts[2]) : cal.get(Calendar.YEAR);
+            cal.set(year, month - 1, day, 0, 0, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            return cal.getTimeInMillis();
+        } catch (Exception e) {
+            return fallbackDay;
+        }
+    }
+
+    /** Trả về millis của giờ trong ngày, hoặc -1 nếu bỏ trống/không hợp lệ. */
+    private long parseActivityTime(long dayStart, String value) {
+        if (value == null) return -1;
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty()) return -1;
+        normalized = normalized.replaceAll("\\s+", "")
+                .replace('h', ':')
+                .replace('g', ':')
+                .replace('.', ':');
+        if (normalized.endsWith(":")) normalized += "00";
+
+        String[] parts = normalized.split(":");
+        try {
+            int hour = Integer.parseInt(parts[0]);
+            int minute = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return -1;
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(dayStart);
+            cal.set(Calendar.HOUR_OF_DAY, hour);
+            cal.set(Calendar.MINUTE, minute);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            return cal.getTimeInMillis();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private String formatActivityLine(FesActivity activity, long festivalStart) {
+        long start = activity.getStartTime() > 0 ? activity.getStartTime() : festivalStart;
+        List<String> fields = new ArrayList<>();
+        fields.add(activity.getName() == null ? "" : activity.getName());
+        fields.add(DateTimeHelper.formatDate(start));
+        if (!activity.isAllDay() && activity.getStartTime() > 0) {
+            fields.add(DateTimeHelper.formatTime(activity.getStartTime()));
+        } else {
+            fields.add("");
+        }
+        if (!activity.isAllDay() && activity.getEndTime() > activity.getStartTime()) {
+            fields.add(DateTimeHelper.formatTime(activity.getEndTime()));
+        } else {
+            fields.add("");
+        }
+        fields.add(activity.getVenue() == null ? "" : activity.getVenue());
+        fields.add(activity.getDescription() == null ? "" : activity.getDescription());
+
+        while (fields.size() > 2 && fields.get(fields.size() - 1).trim().isEmpty()) {
+            fields.remove(fields.size() - 1);
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (String field : fields) {
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(field);
+        }
+        return sb.toString();
     }
 }

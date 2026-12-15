@@ -9,7 +9,11 @@
 .cxx
 google-services.json
 
-# Firebase service account (không commit)
+# Firebase service account
 /tools/serviceAccountKey.json
 /tools/service_account.json
 /tools/*service*account*.json
+
+# Private docs
+BÁO CÁO.docx
+MÔ TẢ - updated.docx

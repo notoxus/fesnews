@@ -2,9 +2,6 @@ package com.group3.fesnews.view;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -25,6 +21,7 @@ import com.group3.fesnews.controller.BookmarkService;
 import com.group3.fesnews.controller.FeaturedFestivalAdapter;
 import com.group3.fesnews.controller.FesService;
 import com.group3.fesnews.controller.InvitationService;
+import com.group3.fesnews.controller.NotificationHelper;
 import com.group3.fesnews.controller.NotificationService;
 import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
@@ -35,12 +32,10 @@ import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.Invitation;
 import com.group3.fesnews.model.Status;
+import com.group3.fesnews.util.DateTimeHelper;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class EventFragment extends Fragment {
     private LinearLayout layoutInvitations;
@@ -135,9 +130,9 @@ public class EventFragment extends Fragment {
         TextView tvStatus = item.findViewById(R.id.tv_inv_status);
         View actions = item.findViewById(R.id.layout_inv_actions);
 
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
         tvTitle.setText(inv.getFesName());
-        tvSender.setText(inv.getSenderName() + " mời bạn tham gia · Khởi đầu " + sdf.format(new Date(inv.getStartDate())));
+        tvSender.setText(inv.getSenderName() + " mời bạn tham gia · Khởi đầu "
+                + DateTimeHelper.formatDate(inv.getStartDate()));
 
         boolean pending = Status.PENDING.name().equals(inv.getStatus());
         if (pending) {
@@ -180,9 +175,7 @@ public class EventFragment extends Fragment {
     }
 
     private void requestInvitationReminder(Invitation invitation, Account user) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
+        if (!NotificationHelper.hasPostNotificationPermission(requireContext())) {
             pendingReminderInvitation = invitation;
             pendingReminderAccount = user;
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
@@ -237,8 +230,6 @@ public class EventFragment extends Fragment {
     }
 
     private void openDetail(String fesId) {
-        Intent intent = new Intent(requireContext(), FestivalDetailActivity.class);
-        intent.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, fesId);
-        startActivity(intent);
+        FestivalDetailActivity.open(requireContext(), fesId);
     }
 }

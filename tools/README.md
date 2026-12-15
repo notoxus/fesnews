@@ -43,3 +43,33 @@ node tools/import_festivals.mjs --project vi-fesnews --apply
 ```
 
 Có thể dùng biến môi trường `GOOGLE_APPLICATION_CREDENTIALS` thay cho `--key`.
+
+# Import lịch trình (activities) cho lễ hội
+
+Script đọc `tools/festival_activities.json` và **chỉ cập nhật** trường `activities`
++ `updatedAt` của các lễ hội đã có trên Firestore. Không tạo lễ hội mới và không
+đụng các trường khác.
+
+```bash
+node tools/import_activities.mjs                 # xem trước
+node tools/import_activities.mjs --apply         # ghi thật
+```
+
+Mỗi hoạt động trong JSON:
+
+```json
+{
+  "name": "Lễ khai mạc",
+  "date": "2026-12-15",
+  "start": "08:00",
+  "end": "10:00",
+  "venue": "Quảng trường Lâm Viên",
+  "description": "..."
+}
+```
+
+- `date` bắt buộc, dạng `yyyy-MM-dd`, theo giờ Việt Nam.
+- `start`/`end` bắt buộc, trừ khi đặt `"allDay": true`.
+- Lễ hội được khớp theo `id`, nếu không thấy thì khớp theo tên (bỏ dấu).
+- Script cảnh báo nếu hoạt động nằm ngoài khoảng ngày của lễ hội.
+- `id` của hoạt động được tạo cố định theo document + thứ tự, chạy lại không bị trùng.

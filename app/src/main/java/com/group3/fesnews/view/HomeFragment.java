@@ -38,6 +38,8 @@ import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.News;
 import com.group3.fesnews.model.Notification;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class HomeFragment extends Fragment {
@@ -56,7 +58,7 @@ public class HomeFragment extends Fragment {
 
     private final FesService fesService = new FesService(new FirebaseFesRepo());
     private final BookmarkService bookmarkService = DatabaseClient.getBookmarkService();
-    private List<Festival> allFestivals = new java.util.ArrayList<>();
+    private List<Festival> allFestivals = new ArrayList<>();
 
     @Nullable
     @Override
@@ -78,12 +80,7 @@ public class HomeFragment extends Fragment {
         rvFeatured.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvApprovedNews.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         newsAdapter = new NewsCardAdapter();
-        newsAdapter.setOnNewsClickListener(news -> {
-            Intent intent = new Intent(requireContext(), NewsWebViewActivity.class);
-            intent.putExtra(NewsWebViewActivity.EXTRA_URL, news.getArticleUrl());
-            intent.putExtra(NewsWebViewActivity.EXTRA_TITLE, news.getTitle());
-            startActivity(intent);
-        });
+        newsAdapter.setOnNewsClickListener(news -> NewsWebViewActivity.open(requireContext(), news));
         rvApprovedNews.setAdapter(newsAdapter);
 
         view.findViewById(R.id.btn_home_search).setOnClickListener(v -> {
@@ -155,7 +152,7 @@ public class HomeFragment extends Fragment {
             @Override
             public void onSuccess(List<News> news) {
                 if (!isAdded()) return;
-                List<News> latest = news == null ? java.util.Collections.emptyList()
+                List<News> latest = news == null ? Collections.emptyList()
                         : news.subList(0, Math.min(HOME_NEWS_LIMIT, news.size()));
                 newsAdapter.setData(latest);
                 tvNewsEmpty.setVisibility(latest.isEmpty() ? View.VISIBLE : View.GONE);
@@ -165,7 +162,7 @@ public class HomeFragment extends Fragment {
             @Override
             public void onError(Exception e) {
                 if (!isAdded()) return;
-                newsAdapter.setData(java.util.Collections.emptyList());
+                newsAdapter.setData(Collections.emptyList());
                 tvNewsEmpty.setText("Không tải được tin đã duyệt.");
                 tvNewsEmpty.setVisibility(View.VISIBLE);
             }
@@ -245,14 +242,14 @@ public class HomeFragment extends Fragment {
         List<CategoryEnum> interests = user != null ? user.getInterestedCat() : null;
         boolean hasInterests = interests != null && !interests.isEmpty();
 
-        List<Festival> upcoming = new java.util.ArrayList<>();
+        List<Festival> upcoming = new ArrayList<>();
         for (Festival f : source) {
             if (f.getEndDate() >= now) upcoming.add(f);
         }
 
         List<Festival> list = upcoming;
         if (hasInterests) {
-            List<Festival> matching = new java.util.ArrayList<>();
+            List<Festival> matching = new ArrayList<>();
             for (Festival f : upcoming) {
                 if (f.getCat() != null && interests.contains(f.getCat())) matching.add(f);
             }
@@ -260,12 +257,10 @@ public class HomeFragment extends Fragment {
         }
 
         list.sort((a, b) -> Long.compare(a.getStartDate(), b.getStartDate()));
-        return list.size() > 6 ? new java.util.ArrayList<>(list.subList(0, 6)) : list;
+        return list.size() > 6 ? new ArrayList<>(list.subList(0, 6)) : list;
     }
 
     private void openDetail(Festival fes) {
-        Intent intent = new Intent(requireContext(), FestivalDetailActivity.class);
-        intent.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, fes.getId());
-        startActivity(intent);
+        FestivalDetailActivity.open(requireContext(), fes.getId());
     }
 }

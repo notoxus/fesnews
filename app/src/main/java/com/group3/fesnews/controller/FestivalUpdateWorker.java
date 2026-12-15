@@ -13,6 +13,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.group3.fesnews.db.AppDatabase;
 import com.group3.fesnews.db.DatabaseClient;
+import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.db.NotificationDao;
 import com.group3.fesnews.model.Bookmark;
 import com.group3.fesnews.model.Festival;
@@ -81,7 +82,7 @@ public class FestivalUpdateWorker extends Worker {
                 String fesId = bookmark.getFestivalId();
 
                 DocumentSnapshot doc = Tasks.await(
-                        firestore.collection("festivals").document(fesId).get(),
+                        firestore.collection(FirebaseFesRepo.COLLECTION_FESTIVALS).document(fesId).get(),
                         10,
                         TimeUnit.SECONDS
                 );
@@ -104,7 +105,7 @@ public class FestivalUpdateWorker extends Worker {
                     }
 
                     // Nếu người dùng đang bật nhắc lịch cho lễ hội này, đặt lại mốc giờ mới
-                    if (reminderPrefs.getBoolean(accountId + "_" + fesId, false)
+                    if (reminderPrefs.getBoolean(NotificationHelper.reminderKey(accountId, fesId), false)
                             && festival.getStartDate() > 0) {
                         scheduler.scheduleAllReminders(
                                 accountId,

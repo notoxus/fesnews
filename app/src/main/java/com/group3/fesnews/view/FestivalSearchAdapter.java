@@ -10,17 +10,13 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.BaseListAdapter;
 import com.group3.fesnews.controller.ImageLoader;
 import com.group3.fesnews.model.Festival;
-import com.group3.fesnews.model.Location;
-import com.group3.fesnews.model.Address;
+import com.group3.fesnews.util.FestivalHelper;
 
-import java.util.ArrayList;
-import java.util.List;
+public class FestivalSearchAdapter extends BaseListAdapter<Festival, FestivalSearchAdapter.FestivalViewHolder> {
 
-public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAdapter.FestivalViewHolder> {
-
-    private final List<Festival> festivals = new ArrayList<>();
     public interface OnFestivalClickListener {
         void onFestivalClick(Festival festival);
     }
@@ -29,15 +25,6 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
 
     public void setOnFestivalClickListener(OnFestivalClickListener l) {
         this.clickListener = l;
-    }
-    public void setData(List<Festival> data) {
-        festivals.clear();
-
-        if (data != null) {
-            festivals.addAll(data);
-        }
-
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -55,21 +42,17 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
     public void onBindViewHolder(
             @NonNull FestivalViewHolder holder, int position) {
 
-        Festival festival = festivals.get(position);
+        Festival festival = items.get(position);
 
         holder.ivImage.setContentDescription(festival.getName());
-        ImageLoader.load(festival.getImageUrl(), holder.ivImage, android.R.drawable.ic_menu_gallery);
+        ImageLoader.load(festival.getImageUrl(), holder.ivImage);
         holder.tvName.setText(festival.getName());
 
-        if (festival.getCat() != null) {
-            holder.tvCategory.setText(
-                    festival.getCat().getDisplayName()
-            );
-        } else {
-            holder.tvCategory.setText("Chưa phân loại");
-        }
+        holder.tvCategory.setText(festival.getCat() != null
+                ? festival.getCat().getDisplayName()
+                : "Chưa phân loại");
 
-        holder.tvLocation.setText(getProvince(festival));
+        holder.tvLocation.setText(FestivalHelper.getProvinceOrDefault(festival, "Chưa cập nhật địa điểm"));
 
         holder.tvDescription.setText(
                 festival.getDescription() == null
@@ -79,27 +62,6 @@ public class FestivalSearchAdapter extends RecyclerView.Adapter<FestivalSearchAd
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onFestivalClick(festival);
         });
-    }
-
-    private String getProvince(Festival festival) {
-        Location location = festival.getLocation();
-
-        if (location == null || location.getAddress() == null) {
-            return "Chưa cập nhật địa điểm";
-        }
-
-        Address address = location.getAddress();
-
-        String province = address.getProvince();
-
-        return province == null || province.trim().isEmpty()
-                ? "Chưa cập nhật địa điểm"
-                : province;
-    }
-
-    @Override
-    public int getItemCount() {
-        return festivals.size();
     }
 
     static class FestivalViewHolder extends RecyclerView.ViewHolder {

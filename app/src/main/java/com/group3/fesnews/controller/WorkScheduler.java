@@ -57,7 +57,7 @@ public class WorkScheduler {
                 .addTag("account_" + accountId)
                 .build();
 
-        String uniqueWorkName = "reminder_" + accountId + "_" + festivalId + "_" + daysBefore;
+        String uniqueWorkName = NotificationHelper.reminderId(accountId, festivalId, daysBefore);
 
         // Đổi sang REPLACE để cập nhật lại giờ nhắc nếu lễ hội đổi ngày tổ chức
         workManager.enqueueUniqueWork(
@@ -88,7 +88,7 @@ public class WorkScheduler {
     // 3. Hủy lịch nhắc của một lễ hội
     public void cancelReminder(String accountId, String festivalId) {
         for (int days = 1; days <= 2; days++) {
-            String uniqueWorkName = "reminder_" + accountId + "_" + festivalId + "_" + days;
+            String uniqueWorkName = NotificationHelper.reminderId(accountId, festivalId, days);
             workManager.cancelUniqueWork(uniqueWorkName);
         }
     }

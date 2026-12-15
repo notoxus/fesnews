@@ -57,36 +57,28 @@ public class ReminderWorker extends Worker {
         try {
 
             // 3. Tạo ID cố định để tránh gửi trùng
-            String notificationId =
-                    "reminder_" + accountId + "_" +
-                    festivalId + "_" + daysBefore;
+            String notificationId = NotificationHelper.reminderId(accountId, festivalId, daysBefore);
+            String title = "Nhắc lịch lễ hội";
+            String message = "Lễ hội " + festivalName + " sẽ diễn ra sau " + daysBefore + " ngày.";
 
-            NotificationDao dao =
-                    database.notificationDao();
+            NotificationDao dao = database.notificationDao();
 
             // Kiểm tra thông báo đã tồn tại chưa
-            Notification existing =
-                    dao.getById(notificationId);
+            Notification existing = dao.getById(notificationId);
 
             if (existing == null) {
-
-                Notification notification =
-                        new Notification(
-                                notificationId,
-                                accountId,
-                                festivalId,
-                                "Nhắc lịch lễ hội",
-                                "Lễ hội " + festivalName +
-                                " sẽ diễn ra sau " +
-                                daysBefore + " ngày.",
-                                System.currentTimeMillis(),
-                                false,
-                                false
-                        );
-
-                long inserted = dao.insertIfAbsent(
-                        notification
+                Notification notification = new Notification(
+                        notificationId,
+                        accountId,
+                        festivalId,
+                        title,
+                        message,
+                        System.currentTimeMillis(),
+                        false,
+                        false
                 );
+
+                long inserted = dao.insertIfAbsent(notification);
 
                 if (inserted == -1) {
                     existing = dao.getById(notificationId);
@@ -102,10 +94,8 @@ public class ReminderWorker extends Worker {
             boolean sent = NotificationHelper.showNotification(
                     getApplicationContext(),
                     notificationId,
-                    "Nhắc lịch lễ hội",
-                    "Lễ hội " + festivalName +
-                    " sẽ diễn ra sau " +
-                    daysBefore + " ngày.",
+                    title,
+                    message,
                     festivalId
             );
 

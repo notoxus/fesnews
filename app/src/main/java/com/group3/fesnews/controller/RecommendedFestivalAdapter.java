@@ -12,11 +12,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
 import com.group3.fesnews.model.Festival;
+import com.group3.fesnews.util.DateTimeHelper;
+import com.group3.fesnews.util.FestivalHelper;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class RecommendedFestivalAdapter extends RecyclerView.Adapter<RecommendedFestivalAdapter.ViewHolder> {
     public interface OnFestivalClickListener {
@@ -25,8 +24,6 @@ public class RecommendedFestivalAdapter extends RecyclerView.Adapter<Recommended
 
     private final List<Festival> items;
     private final OnFestivalClickListener listener;
-    private final SimpleDateFormat shortDate = new SimpleDateFormat("dd/MM", Locale.getDefault());
-    private final SimpleDateFormat fullDate = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     public RecommendedFestivalAdapter(List<Festival> items, OnFestivalClickListener listener) {
         this.items = items;
@@ -46,12 +43,10 @@ public class RecommendedFestivalAdapter extends RecyclerView.Adapter<Recommended
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Festival fes = items.get(position);
         holder.tvTitle.setText(fes.getName());
-        String province = (fes.getLocation() != null && fes.getLocation().getAddress() != null)
-                ? fes.getLocation().getAddress().getProvince() : "Việt Nam";
-        holder.tvLocation.setText("📍 " + province);
-        holder.tvDate.setText(shortDate.format(new Date(fes.getStartDate()))
-                + " - " + fullDate.format(new Date(fes.getEndDate())));
-        ImageLoader.load(fes.getImageUrl(), holder.ivBanner, android.R.drawable.ic_menu_gallery);
+        holder.tvLocation.setText("📍 " + FestivalHelper.getProvinceOrDefault(fes, FestivalHelper.DEFAULT_PROVINCE));
+        holder.tvDate.setText(DateTimeHelper.formatShortDate(fes.getStartDate())
+                + " - " + DateTimeHelper.formatDate(fes.getEndDate()));
+        ImageLoader.load(fes.getImageUrl(), holder.ivBanner);
         holder.itemView.setOnClickListener(v -> listener.onFestivalClick(fes));
     }
 

@@ -12,13 +12,13 @@ import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.CategoryEnum;
+import com.group3.fesnews.util.UiHelper;
 
-import java.util.ArrayList;
 import java.util.List;
 
 // Choose interested topic
 public class SelectTopicActivity extends AppCompatActivity {
-    private final List<Chip> chips = new ArrayList<>();
+    private List<Chip> chips;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,21 +34,10 @@ public class SelectTopicActivity extends AppCompatActivity {
         Button btnFinish = findViewById(R.id.btn_finish_topics);
         AccountService accountService = new AccountService(this);
 
-        for (CategoryEnum cat : CategoryEnum.values()) {
-            Chip chip = new Chip(this);
-            chip.setText(cat.getDisplayName());
-            chip.setTag(cat);
-            chip.setCheckable(true);
-            chip.setChecked(user.getInterestedCat().contains(cat));
-            group.addView(chip);
-            chips.add(chip);
-        }
+        chips = UiHelper.populateCategoryTopicChips(this, group, user.getInterestedCat());
 
         btnFinish.setOnClickListener(v -> {
-            List<CategoryEnum> selected = new ArrayList<>();
-            for (Chip c : chips) {
-                if (c.isChecked()) selected.add((CategoryEnum) c.getTag());
-            }
+            List<CategoryEnum> selected = UiHelper.collectSelectedCategories(chips);
             if (selected.isEmpty()) {
                 Toast.makeText(this, "Vui lòng chọn ít nhất 1 chủ đề!", Toast.LENGTH_SHORT).show();
                 return;

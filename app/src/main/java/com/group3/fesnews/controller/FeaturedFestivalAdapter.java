@@ -12,8 +12,8 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.group3.fesnews.R;
-import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.Festival;
+import com.group3.fesnews.util.FestivalHelper;
 
 import java.util.List;
 
@@ -46,15 +46,12 @@ public class FeaturedFestivalAdapter extends RecyclerView.Adapter<FeaturedFestiv
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Context ctx = holder.itemView.getContext();
         Festival fes = items.get(position);
-        Account user = SessionManager.getInstance().getCurrentUser();
-        String uid = user != null ? user.getUid() : "guest";
+        String uid = SessionManager.getInstance().getCurrentUidOrGuest();
 
         holder.tvCategory.setText(fes.getCat() != null ? fes.getCat().getDisplayName() : "Lễ hội");
         holder.tvTitle.setText(fes.getName());
-        String province = (fes.getLocation() != null && fes.getLocation().getAddress() != null)
-                ? fes.getLocation().getAddress().getProvince() : "Việt Nam";
-        holder.tvLocation.setText("📍 " + province);
-        ImageLoader.load(fes.getImageUrl(), holder.ivThumb, android.R.drawable.ic_menu_gallery);
+        holder.tvLocation.setText("📍 " + FestivalHelper.getProvinceOrDefault(fes, FestivalHelper.DEFAULT_PROVINCE));
+        ImageLoader.load(fes.getImageUrl(), holder.ivThumb);
 
         updateBookmarkIcon(ctx, holder.btnBookmark, bookmarkService.isBookmarked(uid, fes.getId()));
 

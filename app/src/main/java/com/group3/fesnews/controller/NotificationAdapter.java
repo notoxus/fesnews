@@ -1,6 +1,5 @@
 package com.group3.fesnews.controller;
 
-import android.annotation.SuppressLint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,17 +11,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
 import com.group3.fesnews.model.Notification;
+import com.group3.fesnews.util.DateTimeHelper;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Danh sách thông báo nhắc lịch đã gửi, đọc từ Room (bảng notifications).
  */
-public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapter.ViewHolder> {
+public class NotificationAdapter extends BaseListAdapter<Notification, NotificationAdapter.ViewHolder> {
 
     public interface Listener {
         void onNotificationClick(Notification notification);
@@ -30,20 +27,10 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         void onNotificationDelete(Notification notification);
     }
 
-    private final List<Notification> items = new ArrayList<>();
     private final Listener listener;
-    private final SimpleDateFormat dateFormat =
-            new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
 
     public NotificationAdapter(Listener listener) {
         this.listener = listener;
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    public void setData(List<Notification> data) {
-        items.clear();
-        if (data != null) items.addAll(data);
-        notifyDataSetChanged();
     }
 
     public List<Notification> getItems() {
@@ -85,7 +72,7 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         holder.tvTitle.setText(item.getTitle() != null ? item.getTitle() : "");
         holder.tvMessage.setText(item.getMessage() != null ? item.getMessage() : "");
         holder.tvTime.setText(item.getScheduledAt() > 0
-                ? dateFormat.format(new Date(item.getScheduledAt())) : "");
+                ? DateTimeHelper.formatDateTime(item.getScheduledAt()) : "");
         holder.viewUnread.setVisibility(item.isRead() ? View.GONE : View.VISIBLE);
 
         holder.itemView.setOnClickListener(v -> {
@@ -94,11 +81,6 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) listener.onNotificationDelete(item);
         });
-    }
-
-    @Override
-    public int getItemCount() {
-        return items.size();
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {

@@ -11,34 +11,21 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
 import com.group3.fesnews.model.News;
-
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
+import com.group3.fesnews.util.DateTimeHelper;
 
 /**
  * Thẻ tin tức dạng link: chỉ hiển thị các thuộc tính đã trích xuất từ RSS
  * (ảnh, nguồn, tiêu đề, mô tả ngắn, ngày đăng). Nội dung bài viết mở ở trình duyệt.
  */
-public class NewsCardAdapter extends RecyclerView.Adapter<NewsCardAdapter.ViewHolder> {
+public class NewsCardAdapter extends BaseListAdapter<News, NewsCardAdapter.ViewHolder> {
     public interface OnNewsClickListener {
         void onNewsClick(News news);
     }
 
-    private final List<News> items = new ArrayList<>();
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
     private OnNewsClickListener listener;
 
     public void setOnNewsClickListener(OnNewsClickListener listener) {
         this.listener = listener;
-    }
-
-    public void setData(List<News> data) {
-        items.clear();
-        if (data != null) items.addAll(data);
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -58,16 +45,11 @@ public class NewsCardAdapter extends RecyclerView.Adapter<NewsCardAdapter.ViewHo
         holder.tvTitle.setText(news.getTitle());
         holder.tvSummary.setText(news.getSummary() == null ? "" : news.getSummary());
         holder.tvDate.setText(news.getPublishedAt() > 0
-                ? dateFormat.format(new Date(news.getPublishedAt())) : "");
-        ImageLoader.load(news.getImageUrl(), holder.ivImage, android.R.drawable.ic_menu_gallery);
+                ? DateTimeHelper.formatDate(news.getPublishedAt()) : "");
+        ImageLoader.load(news.getImageUrl(), holder.ivImage);
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onNewsClick(news);
         });
-    }
-
-    @Override
-    public int getItemCount() {
-        return items.size();
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {

@@ -134,7 +134,7 @@ public class RssParser {
                                     imageUrl,
                                     source.getName(),
                                     parsePubDate(pubDateRaw),
-                                    "PENDING"
+                                    News.STATUS_PENDING
                             );
                             if (eval.category != null) {
                                 item.setSuggestedCategory(eval.category.name());

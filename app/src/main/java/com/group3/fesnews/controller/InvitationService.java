@@ -5,6 +5,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Invitation;
 import com.group3.fesnews.model.Status;
+import com.group3.fesnews.util.AsyncHelper;
+import com.group3.fesnews.util.TextHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -19,19 +21,14 @@ public class InvitationService {
         if (invitation.getReceiverEmail() != null) {
             invitation.setReceiverEmail(invitation.getReceiverEmail().trim().toLowerCase(Locale.ROOT));
         }
-        db.collection(COLLECTION).document(invitation.getId())
-                .set(invitation)
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(
+                db.collection(COLLECTION).document(invitation.getId()).set(invitation),
+                callback);
     }
 
     public void getInvitations(String receiverEmail, Callback<List<Invitation>> callback) {
-        if (receiverEmail == null || receiverEmail.isEmpty()) {
-            if (callback != null) callback.onSuccess(new ArrayList<>());
+        if (TextHelper.isBlank(receiverEmail)) {
+            AsyncHelper.notifySuccess(callback, new ArrayList<>());
             return;
         }
         db.collection(COLLECTION)
@@ -52,21 +49,14 @@ public class InvitationService {
                         if (pa != pb) return pa ? -1 : 1;
                         return Long.compare(a.getStartDate(), b.getStartDate());
                     });
-                    if (callback != null) callback.onSuccess(list);
+                    AsyncHelper.notifySuccess(callback, list);
                 })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
     }
 
     public void respondInvitation(String invitationId, Status status, Callback<Void> callback) {
-        db.collection(COLLECTION).document(invitationId)
-                .update("status", status.name())
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(
+                db.collection(COLLECTION).document(invitationId).update("status", status.name()),
+                callback);
     }
 }

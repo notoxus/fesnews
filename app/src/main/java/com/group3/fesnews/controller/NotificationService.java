@@ -10,6 +10,7 @@ import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.NotificationDao;
 import com.group3.fesnews.model.Notification;
+import com.group3.fesnews.util.AsyncHelper;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,9 +36,9 @@ public class NotificationService {
                         UUID.randomUUID().toString(), accountId, festivalId,
                         title, message, scheduledAt, false, false);
                 long rowId = notificationDao.insertIfAbsent(notification);
-                deliver(callback, rowId != -1, null);
+                AsyncHelper.deliver(mainHandler, callback, rowId != -1, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
         });
     }
@@ -45,9 +46,9 @@ public class NotificationService {
     public void getNotifications(String accountId, Callback<List<Notification>> callback) {
         executor.execute(() -> {
             try {
-                deliver(callback, notificationDao.getByAccount(accountId), null);
+                AsyncHelper.deliver(mainHandler, callback, notificationDao.getByAccount(accountId), null);
             } catch (Exception e) {
-                deliver(callback, null, e);
+                AsyncHelper.deliver(mainHandler, callback, null, e);
             }
         });
     }
@@ -66,9 +67,9 @@ public class NotificationService {
             try {
                 if (markRead) notificationDao.updateStatus(notificationId);
                 else notificationDao.markAsSent(notificationId);
-                deliver(callback, true, null);
+                AsyncHelper.deliver(mainHandler, callback, true, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
         });
     }
@@ -77,18 +78,10 @@ public class NotificationService {
         executor.execute(() -> {
             try {
                 notificationDao.delete(notificationId);
-                deliver(callback, true, null);
+                AsyncHelper.deliver(mainHandler, callback, true, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
-        });
-    }
-
-    private <T> void deliver(Callback<T> callback, T result, Exception error) {
-        if (callback == null) return;
-        mainHandler.post(() -> {
-            if (error == null) callback.onSuccess(result);
-            else callback.onError(error);
         });
     }
 
@@ -104,7 +97,7 @@ public class NotificationService {
             long festivalStartDate
     ) {
         SharedPreferences preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String key = reminderKey(accountId, festivalId);
+        String key = NotificationHelper.reminderKey(accountId, festivalId);
         WorkScheduler scheduler = new WorkScheduler(context);
 
         // WorkScheduler yêu cầu ngày bắt đầu hợp lệ, tránh crash với dữ liệu thiếu.
@@ -137,18 +130,13 @@ public class NotificationService {
 
     public boolean isJoined(Context context, String accountId, String festivalId) {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(reminderKey(accountId, festivalId), false);
-    }
-
-    private String reminderKey(String accountId, String festivalId) {
-        return accountId + "_" + festivalId;
+                .getBoolean(NotificationHelper.reminderKey(accountId, festivalId), false);
     }
 
     private void cancelVisibleNotifications(Context context, String accountId, String festivalId) {
         for (int daysBefore = 1; daysBefore <= 2; daysBefore++) {
-            String notificationId = "reminder_" + accountId + "_" + festivalId + "_" + daysBefore;
-            int notificationNumber = Math.abs(notificationId.hashCode() % 100000);
-            NotificationManagerCompat.from(context).cancel(notificationNumber);
+            String notificationId = NotificationHelper.reminderId(accountId, festivalId, daysBefore);
+            NotificationManagerCompat.from(context).cancel(NotificationHelper.notificationNumber(notificationId));
         }
     }
 }

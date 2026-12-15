@@ -1,6 +1,5 @@
 package com.group3.fesnews.view;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ProgressBar;
@@ -8,9 +7,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -21,6 +17,8 @@ import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.Notification;
+import com.group3.fesnews.util.TextHelper;
+import com.group3.fesnews.util.UiHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,12 +41,7 @@ public class NotificationsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_notifications);
 
-        View root = findViewById(android.R.id.content);
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
-        });
+        UiHelper.applySystemBarInsets(findViewById(android.R.id.content), true);
 
         findViewById(R.id.btn_notif_back).setOnClickListener(v -> finish());
 
@@ -127,10 +120,8 @@ public class NotificationsActivity extends AppCompatActivity {
             updateReadAllVisibility();
         }
 
-        if (notification.getFesId() != null && !notification.getFesId().trim().isEmpty()) {
-            Intent intent = new Intent(this, FestivalDetailActivity.class);
-            intent.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, notification.getFesId());
-            startActivity(intent);
+        if (!TextHelper.isBlank(notification.getFesId())) {
+            FestivalDetailActivity.open(this, notification.getFesId());
         } else {
             Toast.makeText(this, R.string.notification_no_festival, Toast.LENGTH_SHORT).show();
         }

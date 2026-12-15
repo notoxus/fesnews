@@ -1,7 +1,7 @@
 package com.group3.fesnews.model;
 
-import java.text.Normalizer;
-import java.util.Locale;
+import com.group3.fesnews.util.FestivalHelper;
+import com.group3.fesnews.util.TextHelper;
 
 public class FilterCriteria {
     
@@ -49,11 +49,11 @@ public class FilterCriteria {
 
     /** Higher scores mean a closer keyword match; filter fields remain conjunctive. */
     public int relevanceScore(Festival festival) {
-        if (festival == null || keyword == null || keyword.trim().isEmpty()) return 0;
+        if (festival == null || TextHelper.isBlank(keyword)) return 0;
 
-        String query = normalize(keyword);
-        String name = normalize(festival.getName() == null ? "" : festival.getName());
-        String description = normalize(festival.getDescription() == null ? "" : festival.getDescription());
+        String query = TextHelper.normalize(keyword);
+        String name = TextHelper.normalize(festival.getName());
+        String description = TextHelper.normalize(festival.getDescription());
         String searchable = buildSearchableText(festival);
         String[] terms = query.split("\\s+");
 
@@ -63,11 +63,11 @@ public class FilterCriteria {
 
         for (String term : terms) {
             if (term.isEmpty()) continue;
-            if (name.contains(term) || containsWholeTerm(name, term)) {
+            if (name.contains(term) || TextHelper.containsWholeTerm(name, term)) {
                 score += 1000;
             } else if (description.contains(term)) {
                 score += 300;
-            } else if (containsWholeTerm(searchable, term)) {
+            } else if (TextHelper.containsWholeTerm(searchable, term)) {
                 score += 100;
             } else if (searchable.contains(term)) {
                 score += 50;
@@ -78,62 +78,36 @@ public class FilterCriteria {
 
     // Kiểm tra lễ hội có thỏa mãn điều kiện lọc không
     public boolean matches(Festival festival) {
-
         if (festival == null) {
             return false;
         }
 
         // Lọc theo từ khóa trên tên, mô tả, địa điểm, danh mục và hoạt động.
-        if (keyword != null && !keyword.trim().isEmpty()) {
+        if (!TextHelper.isBlank(keyword)) {
             String searchableText = buildSearchableText(festival);
-            String festivalName = normalize(festival.getName() == null ? "" : festival.getName());
-            String[] terms = normalize(keyword).split("\\s+");
-            for (String term : terms) {
-                // Allow a short prefix in the festival name, but only a whole word
-                // elsewhere. This keeps "cu" from matching the common word "của"
-                // while still allowing terms such as "lễ" from the description.
-                boolean matches = term.length() < 3
-                        ? festivalName.contains(term) || containsWholeTerm(searchableText, term)
-                        : searchableText.contains(term);
-                if (!term.isEmpty() && !matches) {
-                    return false;
-                }
+            String festivalName = TextHelper.normalize(festival.getName());
+            if (!TextHelper.matchesSearchTerms(keyword, festivalName, searchableText)) {
+                return false;
             }
         }
 
         // Lọc theo danh mục
-        if (category != null &&
-                festival.getCat() != category) {
+        if (category != null && festival.getCat() != category) {
             return false;
         }
 
         // Lọc theo tỉnh/thành phố
-        if (province != null && !province.trim().isEmpty()) {
-
-            if (festival.getLocation() == null ||
-                    festival.getLocation().getAddress() == null) {
-                return false;
-            }
-
-            String festivalProvince =
-                    festival.getLocation()
-                            .getAddress()
-                            .getProvince();
-
-            if (festivalProvince == null ||
-                    !normalize(festivalProvince).contains(normalize(province))) {
+        if (!TextHelper.isBlank(province)) {
+            String festivalProvince = FestivalHelper.getProvince(festival);
+            if (festivalProvince == null
+                    || !TextHelper.normalize(festivalProvince).contains(TextHelper.normalize(province))) {
                 return false;
             }
         }
 
         // Lọc theo khoảng thời gian:
         // Festival giao với khoảng ngày tìm kiếm
-        if (festival.getStartDate() > endDate ||
-                festival.getEndDate() < startDate) {
-            return false;
-        }
-
-        return true;
+        return festival.getStartDate() <= endDate && festival.getEndDate() >= startDate;
     }
 
     private String buildSearchableText(Festival festival) {
@@ -166,28 +140,13 @@ public class FilterCriteria {
                 }
             }
         }
-        return normalize(text.toString());
+        return TextHelper.normalize(text.toString());
     }
 
     private void append(StringBuilder text, String value) {
-        if (value != null && !value.trim().isEmpty()) {
+        if (!TextHelper.isBlank(value)) {
             text.append(value).append(' ');
         }
-    }
-
-    private String normalize(String value) {
-        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT)
-                .replace('đ', 'd');
-        return normalized.trim();
-    }
-
-    private boolean containsWholeTerm(String text, String term) {
-        for (String word : text.split("[^a-z0-9]+")) {
-            if (word.equals(term)) return true;
-        }
-        return false;
     }
 
     // Builder Design Pattern

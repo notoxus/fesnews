@@ -31,15 +31,12 @@ import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.model.FesActivity;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
+import com.group3.fesnews.util.DateTimeHelper;
+import com.group3.fesnews.util.UiHelper;
+
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
-import java.util.TimeZone;
-import java.text.SimpleDateFormat;
-import android.content.Intent;
 
 public class SearchFragment extends Fragment {
 
@@ -178,11 +175,8 @@ public class SearchFragment extends Fragment {
 
         festivalAdapter = new FestivalSearchAdapter();
         activityAdapter = new FesActivityAdapter();
-        festivalAdapter.setOnFestivalClickListener(f -> {
-            Intent i = new Intent(requireContext(), FestivalDetailActivity.class);
-            i.putExtra(FestivalDetailActivity.EXTRA_FESTIVAL_ID, f.getId());
-            startActivity(i);
-        });
+        festivalAdapter.setOnFestivalClickListener(f ->
+                FestivalDetailActivity.open(requireContext(), f.getId()));
 
         rvSearchResults.setLayoutManager(
                 new LinearLayoutManager(requireContext())
@@ -313,26 +307,13 @@ public class SearchFragment extends Fragment {
                 .build();
         picker.addOnPositiveButtonClickListener(selection -> {
             if (selection.first == null || selection.second == null) return;
-            selectedStartDate = localDateBoundary(selection.first, false);
-            selectedEndDate = localDateBoundary(selection.second, true);
-            SimpleDateFormat format = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
-            btnDateRange.setText(format.format(new Date(selectedStartDate)) + " - "
-                    + format.format(new Date(selectedEndDate)));
+            selectedStartDate = DateTimeHelper.localDateBoundary(selection.first, false);
+            selectedEndDate = DateTimeHelper.localDateBoundary(selection.second, true);
+            btnDateRange.setText(DateTimeHelper.formatDate(selectedStartDate) + " - "
+                    + DateTimeHelper.formatDate(selectedEndDate));
             searchFestivals();
         });
         picker.show(getParentFragmentManager(), "festival_date_range");
-    }
-
-    private long localDateBoundary(long utcDate, boolean endOfDay) {
-        Calendar utcCalendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        utcCalendar.setTimeInMillis(utcDate);
-        Calendar localCalendar = Calendar.getInstance();
-        localCalendar.clear();
-        localCalendar.set(utcCalendar.get(Calendar.YEAR), utcCalendar.get(Calendar.MONTH),
-                utcCalendar.get(Calendar.DAY_OF_MONTH), endOfDay ? 23 : 0,
-                endOfDay ? 59 : 0, endOfDay ? 59 : 0);
-        if (endOfDay) localCalendar.set(Calendar.MILLISECOND, 999);
-        return localCalendar.getTimeInMillis();
     }
 
     private void clearFilters() {
@@ -467,10 +448,8 @@ public class SearchFragment extends Fragment {
     private void searchFestivals() {
         int requestId = ++activeSearchRequest;
 
-        String keyword = edtSearchKeyword.getText()
-                .toString()
-                .trim();
-        String province = edtSearchProvince.getText().toString().trim();
+        String keyword = UiHelper.textOf(edtSearchKeyword);
+        String province = UiHelper.textOf(edtSearchProvince);
 
         // Chuyển từ nội dung mặc định sang kết quả
         layoutSearchHome.setVisibility(View.GONE);

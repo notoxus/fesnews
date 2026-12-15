@@ -9,15 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.BaseListAdapter;
 import com.group3.fesnews.model.FesActivity;
+import com.group3.fesnews.util.DateTimeHelper;
 
-import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-
-public class FesActivityAdapter extends RecyclerView.Adapter<FesActivityAdapter.ActivityViewHolder> {
+public class FesActivityAdapter extends BaseListAdapter<FesActivityAdapter.ActivityItem, FesActivityAdapter.ActivityViewHolder> {
 
     public static class ActivityItem {
         private final FesActivity activity;
@@ -35,18 +31,6 @@ public class FesActivityAdapter extends RecyclerView.Adapter<FesActivityAdapter.
         public String getFestivalName() {
             return festivalName;
         }
-    }
-
-    private final List<ActivityItem> items = new ArrayList<>();
-
-    public void setData(List<ActivityItem> data) {
-        items.clear();
-
-        if (data != null) {
-            items.addAll(data);
-        }
-
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -68,19 +52,20 @@ public class FesActivityAdapter extends RecyclerView.Adapter<FesActivityAdapter.
         FesActivity activity = item.getActivity();
 
         holder.tvName.setText(activity.getName());
-        holder.tvFestival.setText(item.getFestivalName());
+        String venue = activity.getVenue();
+        holder.tvFestival.setText(venue == null || venue.trim().isEmpty()
+                ? item.getFestivalName()
+                : item.getFestivalName() + " · " + venue);
 
-        String time = new SimpleDateFormat(
-                "dd/MM/yyyy HH:mm",
-                Locale.getDefault()
-        ).format(new Date(activity.getStartTime()));
-
-        holder.tvTime.setText("Thời gian: " + time);
-    }
-
-    @Override
-    public int getItemCount() {
-        return items.size();
+        if (activity.getStartTime() <= 0) {
+            holder.tvTime.setText("Thời gian: chưa cập nhật");
+            return;
+        }
+        if (activity.isAllDay()) {
+            holder.tvTime.setText("Thời gian: " + DateTimeHelper.formatDate(activity.getStartTime()) + " · Cả ngày");
+            return;
+        }
+        holder.tvTime.setText("Thời gian: " + DateTimeHelper.formatDateTime(activity.getStartTime()));
     }
 
     static class ActivityViewHolder extends RecyclerView.ViewHolder {

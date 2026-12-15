@@ -7,6 +7,7 @@ import android.widget.Toast;
 import com.group3.fesnews.db.BookmarkDao;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Bookmark;
+import com.group3.fesnews.util.AsyncHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -45,7 +46,7 @@ public class BookmarkService {
                 for (Bookmark bookmark : saved) {
                     String key = key(bookmark.getAccountId(), bookmark.getFestivalId());
                     if (!pendingKeys.contains(key)) {
-                        bookmarkedFesIds.add(key(bookmark.getAccountId(), bookmark.getFestivalId()));
+                        bookmarkedFesIds.add(key);
                     }
                 }
                 pendingKeys.clear();
@@ -78,12 +79,9 @@ public class BookmarkService {
 
     public synchronized boolean toggleBookmark(Context context, String accountId, String festivalId) {
         String key = key(accountId, festivalId);
-        boolean nowBookmarked;
-        synchronized (this) {
-            nowBookmarked = bookmarkedFesIds.add(key);
-            if (!nowBookmarked) bookmarkedFesIds.remove(key);
-            if (!cacheReady) pendingKeys.add(key);
-        }
+        boolean nowBookmarked = bookmarkedFesIds.add(key);
+        if (!nowBookmarked) bookmarkedFesIds.remove(key);
+        if (!cacheReady) pendingKeys.add(key);
 
         executor.execute(() -> {
             try {
@@ -130,9 +128,9 @@ public class BookmarkService {
                         bookmarkedFesIds.add(key(accountId, festivalId));
                     }
                 }
-                deliver(callback, inserted, null);
+                AsyncHelper.deliver(mainHandler, callback, inserted, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
         });
     }
@@ -146,9 +144,9 @@ public class BookmarkService {
                         bookmarkedFesIds.remove(key(accountId, festivalId));
                     }
                 }
-                deliver(callback, removed, null);
+                AsyncHelper.deliver(mainHandler, callback, removed, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
         });
     }
@@ -156,9 +154,9 @@ public class BookmarkService {
     public void getBookmarksByAccount(String accountId, Callback<List<Bookmark>> callback) {
         executor.execute(() -> {
             try {
-                deliver(callback, bookmarkDao.getByAccount(accountId), null);
+                AsyncHelper.deliver(mainHandler, callback, bookmarkDao.getByAccount(accountId), null);
             } catch (Exception e) {
-                deliver(callback, null, e);
+                AsyncHelper.deliver(mainHandler, callback, null, e);
             }
         });
     }
@@ -166,18 +164,10 @@ public class BookmarkService {
     public void isBookmarked(String accountId, String festivalId, Callback<Boolean> callback) {
         executor.execute(() -> {
             try {
-                deliver(callback, bookmarkDao.isBookmarked(accountId, festivalId) > 0, null);
+                AsyncHelper.deliver(mainHandler, callback, bookmarkDao.isBookmarked(accountId, festivalId) > 0, null);
             } catch (Exception e) {
-                deliver(callback, false, e);
+                AsyncHelper.deliver(mainHandler, callback, false, e);
             }
-        });
-    }
-
-    private <T> void deliver(Callback<T> callback, T result, Exception error) {
-        if (callback == null) return;
-        mainHandler.post(() -> {
-            if (error == null) callback.onSuccess(result);
-            else callback.onError(error);
         });
     }
 

@@ -55,12 +55,7 @@ public class NotificationHelper {
     ) {
 
         // Kiểm tra quyền thông báo Android 13+
-        if (Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED) {
-
+        if (!hasPostNotificationPermission(context)) {
             return false;
         }
 
@@ -89,9 +84,7 @@ public class NotificationHelper {
                         PendingIntent.FLAG_IMMUTABLE
                 );
 
-        int notificationNumber = Math.abs(
-                notificationId.hashCode() % 100000
-        );
+        int notificationNumber = notificationNumber(notificationId);
 
         NotificationCompat.Builder builder =
                 new NotificationCompat.Builder(
@@ -120,5 +113,23 @@ public class NotificationHelper {
         } catch (SecurityException e) {
             return false;
         }
+    }
+
+    public static boolean hasPostNotificationPermission(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static String reminderId(String accountId, String festivalId, int daysBefore) {
+        return "reminder_" + accountId + "_" + festivalId + "_" + daysBefore;
+    }
+
+    public static String reminderKey(String accountId, String festivalId) {
+        return accountId + "_" + festivalId;
+    }
+
+    public static int notificationNumber(String notificationId) {
+        return Math.abs(notificationId.hashCode() % 100000);
     }
 }

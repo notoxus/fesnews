@@ -10,28 +10,19 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.BaseListAdapter;
 import com.group3.fesnews.controller.ImageLoader;
 import com.group3.fesnews.model.News;
 
-import java.util.ArrayList;
-import java.util.List;
-
-public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.NewsViewHolder> {
+public class NewsAdapter extends BaseListAdapter<News, NewsAdapter.NewsViewHolder> {
     public interface OnNewsClickListener {
         void onNewsClick(News news);
     }
 
-    private final List<News> newsList = new ArrayList<>();
     private OnNewsClickListener listener;
 
     public void setOnNewsClickListener(OnNewsClickListener listener) {
         this.listener = listener;
-    }
-
-    public void setData(List<News> data) {
-        newsList.clear();
-        if (data != null) newsList.addAll(data);
-        notifyDataSetChanged();
     }
 
     @NonNull
@@ -44,19 +35,14 @@ public class NewsAdapter extends RecyclerView.Adapter<NewsAdapter.NewsViewHolder
 
     @Override
     public void onBindViewHolder(@NonNull NewsViewHolder holder, int position) {
-        News news = newsList.get(position);
+        News news = items.get(position);
         holder.tvTitle.setText(news.getTitle());
         holder.tvSummary.setText(news.getSummary() == null ? "" : news.getSummary());
         holder.tvSource.setText(news.getSourceName() == null ? "Nguồn tin" : news.getSourceName());
-        ImageLoader.load(news.getImageUrl(), holder.ivThumb, android.R.drawable.ic_menu_gallery);
+        ImageLoader.load(news.getImageUrl(), holder.ivThumb);
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onNewsClick(news);
         });
-    }
-
-    @Override
-    public int getItemCount() {
-        return newsList.size();
     }
 
     static class NewsViewHolder extends RecyclerView.ViewHolder {

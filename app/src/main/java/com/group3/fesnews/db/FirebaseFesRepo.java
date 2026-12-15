@@ -5,16 +5,18 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.model.Festival;
 import com.group3.fesnews.model.FilterCriteria;
+import com.group3.fesnews.util.AsyncHelper;
+import com.group3.fesnews.util.FestivalHelper;
+import com.group3.fesnews.util.TextHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class FirebaseFesRepo implements FestivalRepository {
-    private static final String COLLECTION_FESTIVALS = "festivals";
+    public static final String COLLECTION_FESTIVALS = "festivals";
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
     @Override
@@ -34,16 +36,10 @@ public class FirebaseFesRepo implements FestivalRepository {
                             }
                         }
                     }
-                    if (crit != null && crit.getKeyword() != null
-                            && !crit.getKeyword().trim().isEmpty()) {
-                        Collections.sort(results, new Comparator<Festival>() {
-                            @Override
-                            public int compare(Festival left, Festival right) {
-                                return Integer.compare(
-                                        crit.relevanceScore(right),
-                                        crit.relevanceScore(left));
-                            }
-                        });
+                    if (crit != null && !TextHelper.isBlank(crit.getKeyword())) {
+                        Collections.sort(results, (left, right) -> Integer.compare(
+                                crit.relevanceScore(right),
+                                crit.relevanceScore(left)));
                     }
                     callback.onSuccess(results);
                 })
@@ -69,8 +65,7 @@ public class FirebaseFesRepo implements FestivalRepository {
     @Override
     public void getRelatedFestivals(Festival festival, Callback<List<Festival>> callback) {
         String cat = festival.getCat() != null ? festival.getCat().name() : CategoryEnum.TRADITIONAL.name();
-        String prov = (festival.getLocation() != null && festival.getLocation().getAddress() != null)
-                ? festival.getLocation().getAddress().getProvince() : null;
+        String prov = FestivalHelper.getProvince(festival);
         Map<String, Festival> merged = new LinkedHashMap<>();
 
         db.collection(COLLECTION_FESTIVALS)
@@ -79,7 +74,7 @@ public class FirebaseFesRepo implements FestivalRepository {
                 .get()
                 .addOnSuccessListener(byCat -> {
                     collectRelated(byCat.getDocuments(), festival, merged);
-                    if (prov == null || prov.trim().isEmpty()) {
+                    if (TextHelper.isBlank(prov)) {
                         callback.onSuccess(new ArrayList<>(merged.values()));
                         return;
                     }
@@ -126,26 +121,16 @@ public class FirebaseFesRepo implements FestivalRepository {
         }
         festival.setUpdatedAt(System.currentTimeMillis());
 
-        db.collection(COLLECTION_FESTIVALS).document(docId)
-                .set(festival)
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(
+                db.collection(COLLECTION_FESTIVALS).document(docId).set(festival),
+                callback);
     }
 
     @Override
     public void deleteFestival(String id, Callback<Void> callback) {
-        db.collection(COLLECTION_FESTIVALS).document(id)
-                .delete()
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(
+                db.collection(COLLECTION_FESTIVALS).document(id).delete(),
+                callback);
     }
 
     private boolean matchesCriteria(Festival fes, FilterCriteria crit) {

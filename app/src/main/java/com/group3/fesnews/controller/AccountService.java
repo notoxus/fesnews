@@ -4,8 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 
+import android.util.Patterns;
+
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
@@ -15,6 +18,8 @@ import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.model.Role;
+import com.group3.fesnews.util.AsyncHelper;
+import com.group3.fesnews.util.TextHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +46,7 @@ public class AccountService {
 
         Account cachedAccount = getOrCreateLocalAccount(user, null, null);
         cachedAccount.setRole(Role.USER);
-        saveLocalAccount(cachedAccount);
-        SessionManager.getInstance().login(cachedAccount);
+        finishAuthentication(cachedAccount, null);
 
         db.collection(COLLECTION_USERS).document(user.getUid()).get()
                 .addOnSuccessListener(doc -> {
@@ -50,21 +54,17 @@ public class AccountService {
                             ? parseAccount(doc, user)
                             : getOrCreateLocalAccount(user, null, null);
                     if (!doc.exists()) {
-                        // Chỉ role trong document Firestore mới được phép cấp quyền admin.
+                        // grant permissions only on Firestore
                         account.setRole(Role.USER);
                         db.collection(COLLECTION_USERS).document(user.getUid()).set(account);
                     }
-                    saveLocalAccount(account);
-                    SessionManager.getInstance().login(account);
-                    if (callback != null) callback.onSuccess(account);
+                    finishAuthentication(account, callback);
                 })
                 .addOnFailureListener(error -> {
-                    // Cache chỉ dùng để vào app ở quyền USER nếu Firestore chưa truy cập được.
+                    // Cache: in role user otherwise we don't have access to firestore
                     Account account = getOrCreateLocalAccount(user, null, null);
                     account.setRole(Role.USER);
-                    saveLocalAccount(account);
-                    SessionManager.getInstance().login(account);
-                    if (callback != null) callback.onSuccess(account);
+                    finishAuthentication(account, callback);
                 });
     }
 
@@ -162,32 +162,168 @@ public class AccountService {
                 .addOnFailureListener(callback::onError);
     }
 
+    public static class ProfileUpdateResult {
+        private final Account account;
+        private final String notice;
+
+        public ProfileUpdateResult(Account account, String notice) {
+            this.account = account;
+            this.notice = notice;
+        }
+
+        public Account getAccount() {
+            return account;
+        }
+
+        public String getNotice() {
+            return notice;
+        }
+    }
+
     public void updateProfile(String newName, String newAvatarUrl, Callback<Account> callback) {
+        Account current = SessionManager.getInstance().getCurrentUser();
+        if (current == null) {
+            AsyncHelper.notifyError(callback, new Exception("Bạn chưa đăng nhập!"));
+            return;
+        }
+        updateFullProfile(
+                newName,
+                current.getUsername(),
+                current.getEmail(),
+                newAvatarUrl != null ? newAvatarUrl : current.getAvatarUrl(),
+                current.getInterestedCat(),
+                new Callback<ProfileUpdateResult>() {
+                    @Override
+                    public void onSuccess(ProfileUpdateResult result) {
+                        AsyncHelper.notifySuccess(callback, result.getAccount());
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        AsyncHelper.notifyError(callback, e);
+                    }
+                });
+    }
+
+    /**
+     * Updates all editable Account attributes except role (name, username, email, avatarUrl, interestedCat).
+     */
+    public void updateFullProfile(
+            String newName,
+            String newUsername,
+            String newEmail,
+            String newAvatarUrl,
+            List<CategoryEnum> interestedCategories,
+            Callback<ProfileUpdateResult> callback) {
         FirebaseUser user = auth.getCurrentUser();
         Account current = SessionManager.getInstance().getCurrentUser();
         if (user == null || current == null) {
-            if (callback != null) callback.onError(new Exception("Bạn chưa đăng nhập!"));
+            AsyncHelper.notifyError(callback, new Exception("Bạn chưa đăng nhập!"));
             return;
         }
 
+        String cleanName = TextHelper.trimOrEmpty(newName);
+        String cleanUsername = TextHelper.trimOrEmpty(newUsername).toLowerCase(Locale.ROOT);
+        String cleanEmail = TextHelper.trimOrEmpty(newEmail);
+        String cleanAvatar = TextHelper.trimOrEmpty(newAvatarUrl);
+        List<CategoryEnum> cleanCategories = interestedCategories != null
+                ? new ArrayList<>(interestedCategories) : new ArrayList<>();
+
+        if (cleanName.isEmpty()) {
+            AsyncHelper.notifyError(callback, new Exception("Vui lòng nhập họ và tên!"));
+            return;
+        }
+        if (cleanUsername.isEmpty() || cleanUsername.contains("@") || cleanUsername.matches(".*\\s+.*")) {
+            AsyncHelper.notifyError(callback, new Exception("Tên đăng nhập không hợp lệ (không chứa khoảng trắng hoặc @)!"));
+            return;
+        }
+        if (cleanEmail.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
+            AsyncHelper.notifyError(callback, new Exception("Địa chỉ email không hợp lệ!"));
+            return;
+        }
+        if (cleanCategories.isEmpty()) {
+            AsyncHelper.notifyError(callback, new Exception("Vui lòng chọn ít nhất 1 chủ đề quan tâm!"));
+            return;
+        }
+
+        if (cleanUsername.equals(current.getUsername())) {
+            persistFullProfile(user, current, cleanName, cleanUsername, cleanEmail, cleanAvatar, cleanCategories, callback);
+            return;
+        }
+
+        db.collection(COLLECTION_USERS)
+                .whereEqualTo("username", cleanUsername)
+                .limit(1)
+                .get()
+                .addOnSuccessListener(snap -> {
+                    if (!snap.isEmpty() && !snap.getDocuments().get(0).getId().equals(current.getUid())) {
+                        AsyncHelper.notifyError(callback, new Exception("Tên đăng nhập đã được sử dụng!"));
+                        return;
+                    }
+                    persistFullProfile(user, current, cleanName, cleanUsername, cleanEmail, cleanAvatar, cleanCategories, callback);
+                })
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, new Exception("Lỗi kiểm tra tên đăng nhập: " + e.getMessage())));
+    }
+
+    private void persistFullProfile(
+            FirebaseUser user,
+            Account current,
+            String cleanName,
+            String cleanUsername,
+            String cleanEmail,
+            String cleanAvatar,
+            List<CategoryEnum> cleanCategories,
+            Callback<ProfileUpdateResult> callback) {
         UserProfileChangeRequest.Builder builder = new UserProfileChangeRequest.Builder()
-                .setDisplayName(newName);
-        if (newAvatarUrl != null && !newAvatarUrl.isEmpty()) {
-            builder.setPhotoUri(Uri.parse(newAvatarUrl));
+                .setDisplayName(cleanName);
+        if (cleanAvatar.isEmpty()) {
+            builder.setPhotoUri(null);
+        } else if ((cleanAvatar.startsWith("http://") || cleanAvatar.startsWith("https://"))
+                && cleanAvatar.length() < 1024) {
+            builder.setPhotoUri(Uri.parse(cleanAvatar));
         }
 
         user.updateProfile(builder.build())
                 .addOnSuccessListener(unused -> {
-                    current.setName(newName);
-                    if (newAvatarUrl != null && !newAvatarUrl.isEmpty()) {
-                        current.setAvatarUrl(newAvatarUrl);
-                    }
-                    saveLocalAccount(current);
-                    db.collection(COLLECTION_USERS).document(current.getUid()).set(current);
-                    if (callback != null) callback.onSuccess(current);
+                    current.setName(cleanName);
+                    current.setUsername(cleanUsername);
+                    current.setAvatarUrl(cleanAvatar);
+                    current.setInterestedCat(cleanCategories);
+
+                    db.collection(COLLECTION_USERS).document(current.getUid()).set(current)
+                            .addOnSuccessListener(saved -> {
+                                saveLocalAccount(current);
+                                SessionManager.getInstance().login(current);
+                                handleEmailUpdateIfChanged(user, current, cleanEmail, callback);
+                            })
+                            .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
                 })
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
+    }
+
+    private void handleEmailUpdateIfChanged(
+            FirebaseUser user,
+            Account current,
+            String cleanEmail,
+            Callback<ProfileUpdateResult> callback) {
+        String currentEmail = !TextHelper.isBlank(user.getEmail())
+                ? user.getEmail().trim()
+                : TextHelper.trimOrEmpty(current.getEmail());
+        if (cleanEmail.equalsIgnoreCase(currentEmail)) {
+            AsyncHelper.notifySuccess(callback, new ProfileUpdateResult(current, null));
+            return;
+        }
+
+        user.verifyBeforeUpdateEmail(cleanEmail)
+                .addOnSuccessListener(unused -> AsyncHelper.notifySuccess(callback, new ProfileUpdateResult(
+                        current,
+                        "Đã lưu hồ sơ! Đã gửi email xác nhận đổi địa chỉ tới " + cleanEmail
+                                + ". Email đăng nhập sẽ cập nhật sau khi bạn xác nhận.")))
                 .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
+                    String notice = e instanceof FirebaseAuthRecentLoginRequiredException
+                            ? "Các thông tin khác đã được lưu, nhưng để đổi email bạn cần đăng xuất và đăng nhập lại gần đây."
+                            : "Các thông tin khác đã được lưu, nhưng chưa thể đổi email: " + e.getMessage();
+                    AsyncHelper.notifySuccess(callback, new ProfileUpdateResult(current, notice));
                 });
     }
 
@@ -199,9 +335,7 @@ public class AccountService {
     }
 
     public void sendPasswordReset(String email, Callback<Void> callback) {
-        auth.sendPasswordResetEmail(email)
-                .addOnSuccessListener(unused -> callback.onSuccess(null))
-                .addOnFailureListener(callback::onError);
+        AsyncHelper.bindVoidTask(auth.sendPasswordResetEmail(email), callback);
     }
 
     public void logout() {
@@ -233,62 +367,41 @@ public class AccountService {
                             });
                 })
                 .addOnFailureListener(e -> {
-                    // Không dùng role admin trong cache nếu chưa xác nhận được từ Firestore.
+                    // Just use admin role if had permit from Firestore.
                     Account fallback = getOrCreateLocalAccount(user, customName, customUsername);
                     fallback.setRole(Role.USER);
-                    saveLocalAccount(fallback);
-                    SessionManager.getInstance().login(fallback);
-                    callback.onSuccess(fallback);
+                    finishAuthentication(fallback, callback);
                 });
     }
 
     private void finishAuthentication(Account account, Callback<Account> callback) {
         saveLocalAccount(account);
         SessionManager.getInstance().login(account);
-        callback.onSuccess(account);
+        AsyncHelper.notifySuccess(callback, account);
     }
 
     private Account parseAccount(DocumentSnapshot doc, FirebaseUser user) {
         String uid = doc.getId();
-        String email = doc.getString("email");
-        if (email == null || email.isEmpty()) {
-            email = user.getEmail() != null ? user.getEmail() : "";
+        String authEmail = user.getEmail() != null ? user.getEmail().trim() : "";
+        String docEmail = doc.getString("email");
+        String email = !authEmail.isEmpty() ? authEmail : TextHelper.trimOrEmpty(docEmail);
+        if (!authEmail.isEmpty() && !authEmail.equalsIgnoreCase(TextHelper.trimOrEmpty(docEmail))) {
+            db.collection(COLLECTION_USERS).document(uid).update("email", authEmail);
         }
-
-        String defaultUsername = email.contains("@")
-                ? email.substring(0, email.indexOf("@")).toLowerCase(Locale.ROOT)
-                : "user";
-        String username = doc.getString("username");
-        if (username == null || username.isEmpty()) username = defaultUsername;
-
-        String name = doc.getString("name");
-        if (name == null || name.isEmpty()) {
-            name = (user.getDisplayName() != null && !user.getDisplayName().isEmpty())
-                    ? user.getDisplayName() : username;
-        }
+        String username = TextHelper.trimOrDefault(doc.getString("username"), defaultUsername(email));
+        String name = resolveDisplayName(user, doc.getString("name"), username);
 
         String avatarUrl = doc.getString("avatarUrl");
         if (avatarUrl == null) {
             avatarUrl = user.getPhotoUrl() != null ? user.getPhotoUrl().toString() : "";
         }
 
-        Role role = Role.USER;
-        String roleStr = doc.getString("role");
-        if (roleStr != null) {
-            try {
-                role = Role.valueOf(roleStr.trim().toUpperCase(Locale.ROOT));
-            } catch (Exception ignored) {}
-        }
-
+        Role role = parseRole(doc.getString("role"));
         List<CategoryEnum> cats = new ArrayList<>();
         Object rawCats = doc.get("interestedCat");
         if (rawCats instanceof List<?>) {
             for (Object item : (List<?>) rawCats) {
-                if (item != null) {
-                    try {
-                        cats.add(CategoryEnum.valueOf(item.toString()));
-                    } catch (Exception ignored) {}
-                }
+                if (item != null) addCategoryIfValid(cats, item.toString());
             }
         }
 
@@ -298,23 +411,42 @@ public class AccountService {
     private Account buildNewAccount(FirebaseUser user, String customName, String customUsername) {
         String uid = user.getUid();
         String email = user.getEmail() != null ? user.getEmail() : "";
-        String defaultUsername = email.contains("@")
-                ? email.substring(0, email.indexOf("@")).toLowerCase(Locale.ROOT)
-                : "user";
-
-        String username = (customUsername != null && !customUsername.isEmpty())
-                ? customUsername.trim().toLowerCase(Locale.ROOT)
-                : defaultUsername;
-
-        String name = (customName != null && !customName.isEmpty())
-                ? customName
-                : (user.getDisplayName() != null && !user.getDisplayName().isEmpty() ? user.getDisplayName() : username);
-
+        String username = TextHelper.isBlank(customUsername)
+                ? defaultUsername(email)
+                : customUsername.trim().toLowerCase(Locale.ROOT);
+        String name = resolveDisplayName(user, customName, username);
         String avatarUrl = user.getPhotoUrl() != null ? user.getPhotoUrl().toString() : "";
         return new Account(uid, username, name, Role.USER, email, avatarUrl, new ArrayList<>());
     }
 
-    // --- Save and read account - SharedPreferences ---
+    private String defaultUsername(String email) {
+        return email.contains("@")
+                ? email.substring(0, email.indexOf("@")).toLowerCase(Locale.ROOT)
+                : "user";
+    }
+
+    private String resolveDisplayName(FirebaseUser user, String preferredName, String fallbackUsername) {
+        if (!TextHelper.isBlank(preferredName)) return preferredName;
+        if (!TextHelper.isBlank(user.getDisplayName())) return user.getDisplayName();
+        return fallbackUsername;
+    }
+
+    private Role parseRole(String roleStr) {
+        if (roleStr == null) return Role.USER;
+        try {
+            return Role.valueOf(roleStr.trim().toUpperCase(Locale.ROOT));
+        } catch (Exception ignored) {
+            return Role.USER;
+        }
+    }
+
+    private void addCategoryIfValid(List<CategoryEnum> out, String raw) {
+        try {
+            out.add(CategoryEnum.valueOf(raw));
+        } catch (Exception ignored) {}
+    }
+
+    // Save and read account - SharedPreferences
     private Account getOrCreateLocalAccount(FirebaseUser user, String customName, String customUsername) {
         String uid = user.getUid();
         String email = user.getEmail() != null ? user.getEmail() : "";
@@ -322,16 +454,9 @@ public class AccountService {
         if (prefs.contains(uid + "_username")) {
             String username = prefs.getString(uid + "_username", "");
             String name = prefs.getString(uid + "_name", "");
-            String roleStr = prefs.getString(uid + "_role", Role.USER.name());
+            Role role = parseRole(prefs.getString(uid + "_role", Role.USER.name()));
             String avatarUrl = prefs.getString(uid + "_avatar", "");
             List<CategoryEnum> cats = decodeCategories(prefs.getString(uid + "_cats", ""));
-
-            Role role;
-            try {
-                role = Role.valueOf(roleStr);
-            } catch (Exception e) {
-                role = Role.USER;
-            }
             return new Account(uid, username, name, role, email, avatarUrl, cats);
         }
 
@@ -365,9 +490,7 @@ public class AccountService {
         List<CategoryEnum> list = new ArrayList<>();
         if (raw == null || raw.isEmpty()) return list;
         for (String item : raw.split(",")) {
-            try {
-                list.add(CategoryEnum.valueOf(item));
-            } catch (Exception ignored) {}
+            addCategoryIfValid(list, item);
         }
         return list;
     }

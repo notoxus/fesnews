@@ -13,15 +13,15 @@ import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.CategoryEnum;
 import com.group3.fesnews.model.News;
 import com.group3.fesnews.model.RssSource;
+import com.group3.fesnews.util.AsyncHelper;
+import com.group3.fesnews.util.TextHelper;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -120,33 +120,30 @@ public class NewsService {
     }
 
     public void getPendingNews(Callback<List<News>> callback) {
-        queryByStatus("PENDING", callback);
+        queryByStatus(News.STATUS_PENDING, callback);
     }
 
     public void getApprovedNews(Callback<List<News>> callback) {
-        queryByStatus("APPROVED", callback);
+        queryByStatus(News.STATUS_APPROVED, callback);
     }
 
     public void getRejectedNews(Callback<List<News>> callback) {
-        queryByStatus("REJECTED", callback);
+        queryByStatus(News.STATUS_REJECTED, callback);
     }
 
     // Tìm trong các tin đã duyệt theo từ khóa và danh mục gợi ý từ RSS.
     public void searchApprovedNews(String keyword, CategoryEnum category, Callback<List<News>> callback) {
         db.collection(COLLECTION_NEWS)
-                .whereEqualTo("status", "APPROVED")
+                .whereEqualTo("status", News.STATUS_APPROVED)
                 .get()
                 .addOnSuccessListener(snap -> {
                     List<News> results = new ArrayList<>();
                     for (News news : toNewsList(snap)) {
                         if (matchesNews(news, keyword, category)) results.add(news);
                     }
-                    Collections.sort(results, (a, b) -> Long.compare(b.getPublishedAt(), a.getPublishedAt()));
-                    if (callback != null) callback.onSuccess(results);
+                    deliverSortedNews(results, callback);
                 })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
     }
 
     private boolean matchesNews(News news, String keyword, CategoryEnum category) {
@@ -159,104 +156,62 @@ public class NewsService {
             }
         }
 
-        if (keyword == null || keyword.trim().isEmpty()) return true;
+        if (TextHelper.isBlank(keyword)) return true;
 
-        String title = normalize(news.getTitle());
-        String searchable = title + " " + normalize(news.getSummary());
-        for (String term : normalize(keyword).split("\\s+")) {
-            if (term.isEmpty()) continue;
-            // Short prefixes may match the headline, but must be whole words in
-            // summaries so terms like "cu" do not match "của" or "cuộc".
-            boolean matches = term.length() < 3
-                    ? title.contains(term) || containsWholeTerm(searchable, term)
-                    : searchable.contains(term);
-            if (!matches) return false;
-        }
-        return true;
-    }
-
-    private boolean containsWholeTerm(String text, String term) {
-        for (String word : text.split("[^a-z0-9]+")) {
-            if (word.equals(term)) return true;
-        }
-        return false;
-    }
-
-    private String normalize(String value) {
-        if (value == null) return "";
-        return Normalizer.normalize(value, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT)
-                .replace('đ', 'd')
-                .trim();
+        String title = TextHelper.normalize(news.getTitle());
+        String searchable = title + " " + TextHelper.normalize(news.getSummary());
+        return TextHelper.matchesSearchTerms(keyword, title, searchable);
     }
 
     public void getApprovedNewsByFestival(String fesId, Callback<List<News>> callback) {
         db.collection(COLLECTION_NEWS)
-                .whereEqualTo("status", "APPROVED")
+                .whereEqualTo("status", News.STATUS_APPROVED)
                 .whereEqualTo("fesId", fesId)
                 .get()
-                .addOnSuccessListener(snap -> deliverNews(snap, callback))
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+                .addOnSuccessListener(snap -> deliverSortedNews(toNewsList(snap), callback))
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
     }
 
     public void approveNews(String newsId, String fesId, Callback<Void> callback) {
         Map<String, Object> updates = new HashMap<>();
-        updates.put("status", "APPROVED");
+        updates.put("status", News.STATUS_APPROVED);
         updates.put("fesId", fesId);
         updateNews(newsId, updates, callback);
     }
 
     public void rejectNews(String newsId, Callback<Void> callback) {
         Map<String, Object> updates = new HashMap<>();
-        updates.put("status", "REJECTED");
+        updates.put("status", News.STATUS_REJECTED);
         updateNews(newsId, updates, callback);
     }
 
     // Thu hồi duyệt: đưa tin về trạng thái chờ và bỏ liên kết lễ hội.
     public void unapproveNews(String newsId, Callback<Void> callback) {
         Map<String, Object> updates = new HashMap<>();
-        updates.put("status", "PENDING");
+        updates.put("status", News.STATUS_PENDING);
         updates.put("fesId", "");
         updateNews(newsId, updates, callback);
     }
 
     public void deleteNews(String newsId, Callback<Void> callback) {
-        db.collection(COLLECTION_NEWS).document(newsId).delete()
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(db.collection(COLLECTION_NEWS).document(newsId).delete(), callback);
     }
 
     private void updateNews(String newsId, Map<String, Object> updates, Callback<Void> callback) {
-        db.collection(COLLECTION_NEWS).document(newsId).update(updates)
-                .addOnSuccessListener(unused -> {
-                    if (callback != null) callback.onSuccess(null);
-                })
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+        AsyncHelper.bindVoidTask(db.collection(COLLECTION_NEWS).document(newsId).update(updates), callback);
     }
 
     private void queryByStatus(String status, Callback<List<News>> callback) {
         db.collection(COLLECTION_NEWS)
                 .whereEqualTo("status", status)
                 .get()
-                .addOnSuccessListener(snap -> deliverNews(snap, callback))
-                .addOnFailureListener(e -> {
-                    if (callback != null) callback.onError(e);
-                });
+                .addOnSuccessListener(snap -> deliverSortedNews(toNewsList(snap), callback))
+                .addOnFailureListener(e -> AsyncHelper.notifyError(callback, e));
     }
 
-    private void deliverNews(QuerySnapshot snap, Callback<List<News>> callback) {
-        List<News> list = toNewsList(snap);
+    private void deliverSortedNews(List<News> list, Callback<List<News>> callback) {
         Collections.sort(list, (a, b) -> Long.compare(b.getPublishedAt(), a.getPublishedAt()));
-        if (callback != null) callback.onSuccess(list);
+        AsyncHelper.notifySuccess(callback, list);
     }
 
     private List<News> toNewsList(QuerySnapshot snap) {

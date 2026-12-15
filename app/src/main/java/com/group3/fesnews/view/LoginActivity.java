@@ -25,6 +25,7 @@ import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.databinding.ActivityLoginBinding;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.Account;
+import com.group3.fesnews.util.UiHelper;
 
 public class LoginActivity extends AppCompatActivity {
     private ActivityLoginBinding binding;
@@ -50,10 +51,8 @@ public class LoginActivity extends AppCompatActivity {
         binding.tabRegister.setOnClickListener(v -> showRegisterForm());
 
         binding.btnLogin.setOnClickListener(v -> {
-            String emailOrUsername = binding.edtEmail.getText() != null
-                    ? binding.edtEmail.getText().toString().trim() : "";
-            String password = binding.edtPassword.getText() != null
-                    ? binding.edtPassword.getText().toString().trim() : "";
+            String emailOrUsername = UiHelper.textOf(binding.edtEmail);
+            String password = UiHelper.textOf(binding.edtPassword);
 
             if (emailOrUsername.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, "Vui lòng nhập email/tên đăng nhập và mật khẩu!", Toast.LENGTH_SHORT).show();
@@ -61,20 +60,7 @@ public class LoginActivity extends AppCompatActivity {
             }
 
             binding.btnLogin.setEnabled(false);
-            accountService.login(emailOrUsername, password, new Callback<Account>() {
-                @Override
-                public void onSuccess(Account result) {
-                    binding.btnLogin.setEnabled(true);
-                    Toast.makeText(LoginActivity.this, "Chào mừng " + result.getName(), Toast.LENGTH_SHORT).show();
-                    navigateToMain();
-                }
-
-                @Override
-                public void onError(Exception e) {
-                    binding.btnLogin.setEnabled(true);
-                    Toast.makeText(LoginActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show();
-                }
-            });
+            accountService.login(emailOrUsername, password, signInCallback(binding.btnLogin, null));
         });
 
         binding.tvForgotPassword.setOnClickListener(v -> {
@@ -82,13 +68,13 @@ public class LoginActivity extends AppCompatActivity {
             edtMail.setHint("Nhập email đã đăng ký");
             edtMail.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                     | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-            if (binding.edtEmail.getText() != null) edtMail.setText(binding.edtEmail.getText().toString().trim());
+            edtMail.setText(UiHelper.textOf(binding.edtEmail));
             new AlertDialog.Builder(this)
                     .setTitle("Quên mật khẩu")
                     .setMessage("Chúng tôi sẽ gửi liên kết đặt lại mật khẩu tới email của bạn.")
                     .setView(edtMail)
                     .setPositiveButton("Gửi", (d, w) -> {
-                        String mail = edtMail.getText().toString().trim();
+                        String mail = UiHelper.textOf(edtMail);
                         if (mail.isEmpty()) {
                             Toast.makeText(this, "Vui lòng nhập email!", Toast.LENGTH_SHORT).show();
                             return;
@@ -109,21 +95,14 @@ public class LoginActivity extends AppCompatActivity {
                     .show();
         });
 
-        binding.tvGoToRegister.setOnClickListener(v -> {
-            showRegisterForm();
-        });
+        binding.tvGoToRegister.setOnClickListener(v -> showRegisterForm());
 
         binding.btnRegister.setOnClickListener(v -> {
-            String fullName = binding.edtRegName.getText() != null
-                    ? binding.edtRegName.getText().toString().trim() : "";
-            String username = binding.edtRegUsername.getText() != null
-                    ? binding.edtRegUsername.getText().toString().trim() : "";
-            String email = binding.edtRegEmail.getText() != null
-                    ? binding.edtRegEmail.getText().toString().trim() : "";
-            String password = binding.edtRegPassword.getText() != null
-                    ? binding.edtRegPassword.getText().toString().trim() : "";
-            String confirmPassword = binding.edtRegConfirmPassword.getText() != null
-                    ? binding.edtRegConfirmPassword.getText().toString().trim() : "";
+            String fullName = UiHelper.textOf(binding.edtRegName);
+            String username = UiHelper.textOf(binding.edtRegUsername);
+            String email = UiHelper.textOf(binding.edtRegEmail);
+            String password = UiHelper.textOf(binding.edtRegPassword);
+            String confirmPassword = UiHelper.textOf(binding.edtRegConfirmPassword);
 
             if (fullName.isEmpty() || username.isEmpty() || email.isEmpty()
                     || password.isEmpty() || confirmPassword.isEmpty()) {
@@ -171,8 +150,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void updateSelectedTab(boolean loginSelected) {
-        int selectedColor = ContextCompat.getColor(this, com.group3.fesnews.R.color.purple_primary);
-        int normalColor = ContextCompat.getColor(this, com.group3.fesnews.R.color.text_primary);
+        int selectedColor = ContextCompat.getColor(this, R.color.purple_primary);
+        int normalColor = ContextCompat.getColor(this, R.color.text_primary);
 
         binding.tabLogin.setBackgroundResource(loginSelected ? R.drawable.bg_tab_selected : 0);
         binding.tabRegister.setBackgroundResource(loginSelected ? 0 : R.drawable.bg_tab_selected);
@@ -228,22 +207,27 @@ public class LoginActivity extends AppCompatActivity {
 
         GoogleIdTokenCredential googleCredential = GoogleIdTokenCredential.createFrom(
                 ((CustomCredential) credential).getData());
-        accountService.loginWithGoogle(googleCredential.getIdToken(), new Callback<Account>() {
+        accountService.loginWithGoogle(googleCredential.getIdToken(),
+                signInCallback(binding.btnGoogleLogin, "Không thể đăng nhập bằng Google: "));
+    }
+
+    private Callback<Account> signInCallback(View triggerButton, String errorPrefix) {
+        return new Callback<Account>() {
             @Override
             public void onSuccess(Account result) {
-                binding.btnGoogleLogin.setEnabled(true);
+                triggerButton.setEnabled(true);
                 Toast.makeText(LoginActivity.this, "Chào mừng " + result.getName(), Toast.LENGTH_SHORT).show();
                 navigateToMain();
             }
 
             @Override
             public void onError(Exception e) {
-                binding.btnGoogleLogin.setEnabled(true);
-                Toast.makeText(LoginActivity.this,
-                        "Không thể đăng nhập bằng Google: " + e.getMessage(),
-                        Toast.LENGTH_LONG).show();
+                triggerButton.setEnabled(true);
+                String msg = errorPrefix == null ? e.getMessage() : errorPrefix + e.getMessage();
+                Toast.makeText(LoginActivity.this, msg,
+                        errorPrefix == null ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
             }
-        });
+        };
     }
 
     private void navigateToMain() {

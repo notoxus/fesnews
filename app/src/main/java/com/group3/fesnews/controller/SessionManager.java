@@ -34,4 +34,8 @@ public class SessionManager {
     public boolean isAdmin() {
         return currentUser != null && currentUser.isAdmin();
     }
+
+    public String getCurrentUidOrGuest() {
+        return currentUser != null ? currentUser.getUid() : "guest";
+    }
 }
