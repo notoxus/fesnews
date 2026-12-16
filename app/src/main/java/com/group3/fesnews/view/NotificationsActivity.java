@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.FestivalDetailActivity;
 import com.group3.fesnews.controller.NotificationAdapter;
 import com.group3.fesnews.controller.NotificationService;
 import com.group3.fesnews.controller.SessionManager;

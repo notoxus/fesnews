@@ -1,4 +1,4 @@
-package com.group3.fesnews.view;
+package com.group3.fesnews.controller;
 
 import android.annotation.SuppressLint;
 import android.Manifest;
@@ -22,17 +22,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.BookmarkService;
-import com.group3.fesnews.controller.FesService;
-import com.group3.fesnews.controller.ImageLoader;
-import com.group3.fesnews.controller.InvitationService;
-import com.group3.fesnews.controller.MapApiHandler;
-import com.group3.fesnews.controller.NewsListAdapter;
-import com.group3.fesnews.controller.NewsService;
-import com.group3.fesnews.controller.NotificationHelper;
-import com.group3.fesnews.controller.NotificationService;
-import com.group3.fesnews.controller.RecommendedFestivalAdapter;
-import com.group3.fesnews.controller.SessionManager;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
@@ -46,6 +35,9 @@ import com.group3.fesnews.util.DateTimeHelper;
 import com.group3.fesnews.util.FestivalHelper;
 import com.group3.fesnews.util.TextHelper;
 import com.group3.fesnews.util.UiHelper;
+import com.group3.fesnews.view.DetailListActivity;
+import com.group3.fesnews.view.LoginActivity;
+import com.group3.fesnews.view.NewsWebViewActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;

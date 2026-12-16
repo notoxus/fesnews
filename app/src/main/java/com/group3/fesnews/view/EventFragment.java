@@ -17,24 +17,16 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.BookmarkService;
-import com.group3.fesnews.controller.FeaturedFestivalAdapter;
-import com.group3.fesnews.controller.FesService;
-import com.group3.fesnews.controller.InvitationService;
-import com.group3.fesnews.controller.NotificationHelper;
-import com.group3.fesnews.controller.NotificationService;
-import com.group3.fesnews.controller.SessionManager;
+import com.group3.fesnews.controller.*;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.db.DatabaseClient;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Account;
 import com.group3.fesnews.model.Festival;
-import com.group3.fesnews.model.FilterCriteria;
 import com.group3.fesnews.model.Invitation;
 import com.group3.fesnews.model.Status;
 import com.group3.fesnews.util.DateTimeHelper;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class EventFragment extends Fragment {

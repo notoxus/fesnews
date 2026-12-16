@@ -24,7 +24,10 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.datepicker.MaterialDatePicker;
 
 import com.group3.fesnews.R;
+import com.group3.fesnews.controller.FesActivityAdapter;
 import com.group3.fesnews.controller.FesService;
+import com.group3.fesnews.controller.FestivalDetailActivity;
+import com.group3.fesnews.controller.FestivalSearchAdapter;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.model.CategoryEnum;

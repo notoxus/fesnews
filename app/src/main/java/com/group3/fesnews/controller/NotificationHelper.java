@@ -13,7 +13,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import com.group3.fesnews.R;
-import com.group3.fesnews.view.FestivalDetailActivity;
 
 public class NotificationHelper {
     private static final String CHANNEL_ID = "festival_reminder";

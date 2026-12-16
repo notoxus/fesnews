@@ -1,4 +1,4 @@
-package com.group3.fesnews.view;
+package com.group3.fesnews.controller;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.BaseListAdapter;
 import com.group3.fesnews.model.FesActivity;
 import com.group3.fesnews.util.DateTimeHelper;
 

@@ -32,7 +32,7 @@
                 android:windowSoftInputMode="adjustResize" />
 
         <activity
-                android:name=".view.FestivalDetailActivity"
+                android:name=".controller.FestivalDetailActivity"
                 android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -128,7 +128,6 @@ public class MainActivity extends AppCompatActivity {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    // Guest: icon mặc định | Có ảnh: avatar tròn | Chưa có ảnh: US / AD
     public void updateProfileTabIcon() {
         MenuItem item = binding.bottomNavigationView.getMenu().findItem(R.id.profile);
         if (item == null) return;

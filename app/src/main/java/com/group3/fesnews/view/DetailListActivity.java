@@ -11,9 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.group3.fesnews.R;
-import com.group3.fesnews.controller.FesService;
-import com.group3.fesnews.controller.NewsListAdapter;
-import com.group3.fesnews.controller.NewsService;
+import com.group3.fesnews.controller.*;
 import com.group3.fesnews.db.Callback;
 import com.group3.fesnews.db.FirebaseFesRepo;
 import com.group3.fesnews.model.Festival;

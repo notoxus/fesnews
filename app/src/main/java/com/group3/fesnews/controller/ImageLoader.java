@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 
 public class ImageLoader {
     private static final String TAG = "FesnewsImageLoader";
-    private static final String USER_AGENT = "Mozilla/5.0 (Linux; Android 13)";
+    private static final String USER_AGENT = "FesnewsAndroid/1.0 ([https://github.com/notoxus/fesnews](https://github.com/notoxus/fesnews); skullhandsome123@gmail.com)";
     private static final String DATA_IMAGE_PREFIX = "data:image/";
     private static final int AVATAR_MAX_SIZE_PX = 256;
     private static final int AVATAR_JPEG_QUALITY = 80;
